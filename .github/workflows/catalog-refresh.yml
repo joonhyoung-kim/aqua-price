@@ -38,7 +38,10 @@ jobs:
           git fetch origin main preview
           test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
           echo "MAIN_BASE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          echo "PREVIEW_BASE=$(git rev-parse origin/preview)" >> "$GITHUB_ENV"
+          preview_base=$(git rev-parse origin/preview)
+          echo "PREVIEW_BASE=$preview_base" >> "$GITHUB_ENV"
+          controls_path="$RUNNER_TEMP/aqua-collector-controls.json"
+          git show "$preview_base:sources/collector-controls.json" > "$controls_path"
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -53,8 +56,8 @@ jobs:
         run: npm test
       - name: Refresh registered sources
         id: collect
-        continue-on-error: true
         env:
+          AQUA_ACTIONS_SOURCE_OUTCOME: "1"
           REQUESTED_MODE: ${{ inputs.mode }}
           EVENT_SCHEDULE: ${{ github.event.schedule }}
         shell: bash
@@ -68,10 +71,17 @@ jobs:
             '') ;;
             *) exit 1 ;;
           esac
-          npm run collect -- --mode "$mode" --publish --quiet
+          outcome=0
+          AQUA_CONTROLS_PATH="${RUNNER_TEMP}/aqua-collector-controls.json" npm run collect -- --mode "$mode" --publish --quiet || outcome=$?
+          case "$outcome" in
+            0) echo "sources=ok" >> "$GITHUB_OUTPUT" ;;
+            2) echo "sources=partial" >> "$GITHUB_OUTPUT" ;;
+            3) echo "sources=failed" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$outcome" ;;
+          esac
       - name: Validate resulting static data
         run: |
-          node scripts/build-admin-status.cjs
+          AQUA_CONTROLS_PATH="${RUNNER_TEMP}/aqua-collector-controls.json" node scripts/build-admin-status.cjs
           npm test
       - name: Publish validated data to main and preview atomically
         shell: bash
@@ -85,6 +95,11 @@ jobs:
         with:
           path: .collector
           key: collector-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Report partial collection
+        if: success() && steps.collect.outputs.sources == 'partial'
+        run: |
+          echo "::warning::Catalog publication passed, but some attempted sources failed. See the collector log for individual errors."
+          echo "Catalog published with partial source errors." >> "$GITHUB_STEP_SUMMARY"
       - name: Report source failures without retrying
-        if: steps.collect.outcome == 'failure'
+        if: success() && steps.collect.outputs.sources == 'failed'
         run: exit 1

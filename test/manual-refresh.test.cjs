@@ -23,15 +23,19 @@ test('reports actual named step count, indeterminate while unknown, terminal out
   assert.equal(summarize(run(3, 'queued'), null).percent, null);
   assert.equal(summarize(run(3), { jobs: [] }).percent, null);
   const progressing = summarize(run(3), jobs(5));
-  assert.equal(progressing.percent, 50);
+  assert.equal(progressing.percent, 45);
   assert.equal(progressing.phase, '판매처에서 정보 수집');
-  const altered = jobs(5); altered.jobs[0].steps.pop();
+  const altered = jobs(5); altered.jobs[0].steps.splice(3, 1);
   assert.equal(summarize(run(3), altered).percent, null);
-  assert.equal(summarize(run(3), jobs(10)).percent, 99);
+  assert.equal(summarize(run(3), jobs(11)).percent, 99);
   assert.equal(summarize(run(3, 'completed', 'success'), jobs(10, { [plan[9][0]]: 'skipped' })).percent, 100);
-  const partial = jobs(10, { [plan[9][0]]: 'failure' });
+  const partial = jobs(10, { [plan[9][0]]: 'failure' }); partial.jobs[0].steps.pop();
   assert.equal(summarize(run(3, 'completed', 'failure'), partial).status, '완료 · 일부 수집 실패');
   assert.equal(summarize(run(3, 'completed', 'failure'), partial).percent, 100);
+  const warning = jobs(11, { [plan[9][0]]: 'skipped' });
+  assert.equal(summarize(run(3, 'completed', 'success'), warning).status, '완료 · 일부 수집 실패');
+  const total = jobs(11, { [plan[9][0]]: 'failure', [plan[10][0]]: 'skipped' });
+  assert.equal(summarize(run(3, 'completed', 'failure'), total).status, '실패');
   assert.equal(summarize(run(3, 'completed', 'failure'), jobs(8)).status, '실패');
   assert.equal(summarize(run(3, 'completed', 'cancelled'), jobs(3)).status, '취소됨');
 });
@@ -77,8 +81,8 @@ test('preview is read-only; active jobs show stage progress and stop background 
   await finish();
   assert.equal(b.nodes['manual-start'].hidden, true);
   assert.equal(b.nodes['manual-start'].href, undefined);
-  assert.match(b.nodes['manual-state'].textContent, /진행 중.*50%/);
-  assert.equal(b.nodes['manual-progress'].value, 50);
+  assert.match(b.nodes['manual-state'].textContent, /진행 중.*45%/);
+  assert.equal(b.nodes['manual-progress'].value, 45);
   for(const [url,options] of b.sent){
     assert.match(url,/^https:\/\/api\.github\.com\/repos\/joonhyoung-kim\/aqua-price\/actions\//);
     assert.equal(options.credentials, 'omit'); assert.equal(options.method,'GET');
@@ -104,6 +108,6 @@ test('production handoff does not dispatch; duplicate refresh is limited; stale 
   b.doc.hidden=true; b.events.visibilitychange(); b.advance(91*1000);
   b.doc.hidden=false; b.events.visibilitychange(); await finish();
   assert.equal(b.sent.length,5);
-  assert.match(b.nodes['manual-state'].textContent,/진행 중.*60%/);
+  assert.match(b.nodes['manual-state'].textContent,/진행 중.*54%/);
   assert.equal(start.hidden,true);
 });

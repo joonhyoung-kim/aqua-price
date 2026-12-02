@@ -77,9 +77,9 @@ const pages=JSON.parse(fs.readFileSync(path.join(root,'transport.json'))),calls=
 global.fetch=async url=>{calls.push(url);fs.writeFileSync(path.join(root,'calls.json'),JSON.stringify(calls));if(!(url in pages))throw Error('Fixture rejected network URL '+url);const p=pages[url];if(p.error)throw Error(p.error);return new Response(p.text,{status:p.status});};
 const rename=fs.renameSync.bind(fs);fs.renameSync=(a,b)=>{rename(a,b);if(b==='dist/collector-status.json'){checkpoints.push(JSON.parse(fs.readFileSync(b)));fs.writeFileSync(path.join(root,'checkpoints.json'),JSON.stringify(checkpoints));}};
 `);
-  const run = ({ trigger = 'schedule', now = '2026-10-09T00:26:00Z', script = 'collect-catalog.cjs', args = ['--mode', 'live', '--refresh-known', '--publish', '--quiet'] } = {}) => {
+  const run = ({ trigger = 'schedule', now = '2026-10-09T00:26:00Z', script = 'collect-catalog.cjs', extraEnv = {}, args = ['--mode', 'live', '--refresh-known', '--publish', '--quiet'] } = {}) => {
     save('calls.json', []); save('checkpoints.json', []);
-    return spawnSync(process.execPath, ['--require', path.join(cwd, 'transport.cjs'), 'scripts/' + script, ...args], { cwd, encoding: 'utf8', timeout: 15000, env: { ...process.env, FIXTURE_NOW: now, GITHUB_EVENT_NAME: trigger, GITHUB_ACTIONS: trigger === 'schedule' ? 'true' : 'false', GITHUB_RUN_ID: 'fixture-run' } });
+    return spawnSync(process.execPath, ['--require', path.join(cwd, 'transport.cjs'), 'scripts/' + script, ...args], { cwd, encoding: 'utf8', timeout: 15000, env: { ...process.env, FIXTURE_NOW: now, GITHUB_EVENT_NAME: trigger, GITHUB_ACTIONS: trigger === 'schedule' ? 'true' : 'false', GITHUB_RUN_ID: 'fixture-run', ...extraEnv } });
   };
   return { cwd, save, read, source, product, host, run, cleanup: () => fs.rmSync(cwd, { recursive: true, force: true }) };
 }
@@ -239,4 +239,44 @@ test('requested ON cannot erase cold cached holds through an older false/null pu
       assert.equal(saved.requiresManualReview, kind === 'manual_review'); assert.equal(saved.blockedUntil, kind === 'backoff' ? '2026-10-11T00:00:00Z' : null);
     } finally { f.cleanup(); }
   }
+});
+
+test('pinned workflow setting overrides main checkout and preserves existing catalog with zero requests when OFF',()=>{
+ const f=fixture();
+ try{
+  assert.equal(f.run().status,0);
+  const catalog=fs.readFileSync(path.join(f.cwd,'dist/catalog.json'),'utf8');
+  f.save('pinned-controls.json',config(false));
+  assert.equal(f.read('sources/collector-controls.json').sources['retailer-01'].enabled,true);
+  const off=f.run({trigger:'workflow_dispatch',extraEnv:{AQUA_CONTROLS_PATH:'pinned-controls.json'}});
+  assert.equal(off.status,0,off.stderr);assert.deepEqual(f.read('calls.json'),[]);
+  assert.equal(f.read('dist/collector-status.json').sources[0].controlDecision.reason,'requested_off');
+  assert.equal(fs.readFileSync(path.join(f.cwd,'dist/catalog.json'),'utf8'),catalog);
+  f.save('pinned-controls.json',config(true));f.save('.collector/state.json',{sources:{}});
+  const on=f.run({trigger:'workflow_dispatch',extraEnv:{AQUA_CONTROLS_PATH:'pinned-controls.json'}});
+  assert.equal(on.status,0,on.stderr);assert.equal(f.read('calls.json').length,2);
+ }finally{f.cleanup();}
+});
+
+test('Actions protocol distinguishes partial updates, source-only failure, and a fatal setup error',()=>{
+ const f=fixture();
+ try{
+  const trigger='workflow_dispatch', extraEnv={AQUA_ACTIONS_SOURCE_OUTCOME:'1'};
+  const input=f.read('transport.json');
+  const missing=f.host+'/product/fish/100/';
+  const registry=f.read('sources/registry.json');
+  registry.sources[0].products.push({...f.source.products[0],url:missing});
+  f.save('sources/registry.json',registry);
+  f.save('transport.json',{...input,[missing]:{text:'missing',status:404}});
+  const result=f.run({trigger,extraEnv});
+  assert.equal(result.status,2,result.stderr);
+  assert.equal(f.read('dist/collector-status.json').sources[0].status,'partial_failure');
+  f.save('.collector/state.json',{sources:{}});
+  f.save('transport.json',{...input,[f.host+'/robots.txt']:{text:'unavailable',status:404}});
+  const failed=f.run({trigger,extraEnv});
+  assert.equal(failed.status,3,failed.stderr);
+  const fatal=f.run({trigger,extraEnv:{...extraEnv,AQUA_CONTROLS_PATH:'missing.json'}});
+  assert.equal(fatal.status,1);
+  assert.deepEqual(f.read('calls.json'),[]);
+ }finally{f.cleanup();}
 });

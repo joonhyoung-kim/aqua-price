@@ -3,12 +3,13 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const controls=require('../dist/admin/controls.js');
 const fixture=()=>({schemaVersion:1,intervalsHours:{live:6,gear:12,reconcile:24},sources:{a:{enabled:true},b:{enabled:false}}});
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function harness(){
+function harness(mobile=false){
  const nodes={};for(const id of ['controlsPanel','controlsMessage','controlsDraft','copyControls','verifyControls','reloadControls','draftState','githubRevision','collectorRevision','githubSettings','rows','interval-live','interval-gear','interval-reconcile'])nodes[id]={value:'',innerHTML:'',textContent:'',disabled:false,handlers:{},addEventListener(e,cb){this.handlers[e]=cb;},focus(){this.focused=true;},select(){this.selected=true;}};
+ if(mobile) for(const id of ['controlSellers','controlSellerQuery']) nodes[id]={value:'',innerHTML:'',handlers:{},addEventListener(e,cb){this.handlers[e]=cb;}};
  let stored=fixture(),sha='oldsha',failure=null;const requests=[],copied=[];
  const context=vm.createContext({document:{getElementById:id=>nodes[id]},fetch:async(url,options)=>{requests.push({url,options});return failure?{ok:false,status:failure}:{ok:true,json:async()=>({type:'file',sha,encoding:'base64',content:Buffer.from(JSON.stringify(stored)).toString('base64')})};},navigator:{clipboard:{writeText:async text=>copied.push(text)}},TextDecoder,Uint8Array,atob,structuredClone,console});
  vm.runInContext(fs.readFileSync('dist/admin/controls.js','utf8'),context);
- const data={sources:[{id:'a',name:'A',enabled:true,control:{registryEligible:true}},{id:'b',name:'B',enabled:false,control:{registryEligible:false}}],controls:{config:fixture(),revision:'deployed-hash',collectorRevision:'applied-old-hash'}};
+ const data={sources:[{id:'a',name:'A',domain:'first.example',enabled:true,control:{registryEligible:true}},{id:'b',name:'B',domain:'second.example',enabled:false,control:{registryEligible:false}}],controls:{config:fixture(),revision:'deployed-hash',collectorRevision:'applied-old-hash'}};
  return {nodes,context,requests,copied,data,api:context.AquaAdminControls,setStored(c,s='newsha'){stored=c;sha=s;},setFailure(code){failure=code;},init(){context.AquaAdminControls.init(data);}};
 }
 test('controls schema accepts bounded intervals only and missing sources fail closed',()=>{
@@ -44,4 +45,16 @@ test('editing after save verification clears the previous success claim',async()
 });
 test('a held source that was ON can be turned OFF, but not back ON',async()=>{
  const h=harness(),c=fixture();c.sources.b.enabled=true;h.setStored(c);h.init();await tick();assert.doesNotMatch(h.api.toggleMarkup(h.data.sources[1]),/disabled/);h.nodes.rows.handlers.change({target:{dataset:{controlSource:'b'},checked:false}});assert.equal(JSON.parse(h.nodes.controlsDraft.value).sources.b.enabled,false);assert.match(h.api.toggleMarkup(h.data.sources[1]),/disabled/);h.nodes.rows.handlers.change({target:{dataset:{controlSource:'b'},checked:true}});assert.equal(JSON.parse(h.nodes.controlsDraft.value).sources.b.enabled,false);
+});
+
+test('dedicated seller search has per-seller switches and distinguishes draft from saved',async()=>{
+ const h=harness(true);h.init();await tick();
+ assert.match(h.nodes.controlSellers.innerHTML,/저장 ON/);
+ h.nodes.controlSellerQuery.value='first.example';
+ h.nodes.controlSellerQuery.handlers.input();
+ assert.match(h.nodes.controlSellers.innerHTML,/data-control-source="a"/);
+ assert.doesNotMatch(h.nodes.controlSellers.innerHTML,/data-control-source="b"/);
+ h.nodes.controlSellers.handlers.change({target:{dataset:{controlSource:'a'},checked:false}});
+ assert.match(h.nodes.controlSellers.innerHTML,/저장 ON · 미저장 변경/);
+ assert.equal(JSON.parse(h.nodes.controlsDraft.value).sources.a.enabled,false);
 });

@@ -25,6 +25,7 @@
     ['Publish validated data to main and preview atomically', '게시 단계'],
     ['Preserve lastgood and refusal quarantine', '마지막 확인 데이터 보존'],
     ['Report source failures without retrying', '실패한 판매처 확인'],
+    ['Report partial collection', '일부 수집 오류 확인'],
   ];
   function chooseRun(data) {
     if (!Array.isArray(data?.workflow_runs)) throw new Error('invalid response');
@@ -43,22 +44,23 @@
     const job = Array.isArray(data?.jobs) ? data.jobs.find(job => job?.name === 'refresh') : null;
     const steps = Array.isArray(job?.steps) ? job.steps : [];
     const evidence = new Map(steps.map(step => [step?.name, step]));
-    const complete = plan.filter(([name]) => evidence.get(name)?.status === 'completed'
+    const applicablePlan = evidence.has('Report partial collection') ? plan : plan.slice(0, -1);
+    const complete = applicablePlan.filter(([name]) => evidence.get(name)?.status === 'completed'
       && !['skipped', 'cancelled'].includes(evidence.get(name)?.conclusion)).length;
     // The denominator is the currently verified workflow's named steps, not a product total,
     // duration or estimated ETA. Unknown workflow layouts never produce a made-up percentage.
-    const knownPlan = plan.every(([name]) => evidence.has(name));
+    const knownPlan = applicablePlan.every(([name]) => evidence.has(name));
     const phase = plan.find(([name]) => evidence.get(name)?.status === 'in_progress')?.[1] || null;
     const terminal = run.status === 'completed';
     const normalSuccess = terminal && run.conclusion === 'success';
-    const partial = terminal && run.conclusion === 'failure'
-      && evidence.get(plan[7][0])?.conclusion === 'success'
-      && evidence.get(plan[9][0])?.conclusion === 'failure';
-    const status = normalSuccess ? '완료' : partial ? '완료 · 일부 수집 실패'
+    const partial = terminal && evidence.get(plan[7][0])?.conclusion === 'success'
+      && (normalSuccess && evidence.get(plan[10][0])?.conclusion === 'success'
+        || run.conclusion === 'failure' && applicablePlan.length === 10 && evidence.get(plan[9][0])?.conclusion === 'failure');
+    const status = partial ? '완료 · 일부 수집 실패' : normalSuccess ? '완료'
       : terminal ? ({ failure: '실패', cancelled: '취소됨', timed_out: '시간 초과',
         action_required: '확인 필요', startup_failure: '시작 실패' }[run.conclusion] || '종료 · 결과 확인 필요')
       : run.status === 'in_progress' ? '진행 중' : activeStates.has(run.status) ? '대기 중' : '상태 확인 필요';
-    const percent = !knownPlan ? null : normalSuccess || partial ? 100 : Math.min(99, Math.floor(100 * complete / plan.length));
+    const percent = !knownPlan ? null : normalSuccess || partial ? 100 : Math.min(99, Math.floor(100 * complete / applicablePlan.length));
     return { status, percent, phase, partial, terminal };
   }
   function cooldown(response, now) {

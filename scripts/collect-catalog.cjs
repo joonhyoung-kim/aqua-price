@@ -135,7 +135,7 @@ async function main(args = process.argv.slice(2)) {
   const registryPath = get('--registry', 'sources/registry.json'), statePath = get('--state', '.collector/state.json'), reportPath = get('--report', '.collector/report.json'), mode = get('--mode', 'all');
   if (!['all', 'live', 'gear', 'reconcile'].includes(mode)) throw Error('Invalid collection mode');
   const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
-  const registry = read(registryPath), controls = loadControls(registry, { controlsPath: get('--controls', undefined) });
+  const registry = read(registryPath), controls = loadControls(registry, { controlsPath: get('--controls', process.env.AQUA_CONTROLS_PATH) });
   const prior = fs.existsSync(statePath) ? read(statePath) : { sources: {} };
   prior.sources = prior.sources || {};
   const seeds = fs.existsSync('sources/discovery-seeds.json') ? read('sources/discovery-seeds.json').sources : [];
@@ -279,7 +279,15 @@ async function main(args = process.argv.slice(2)) {
     publishProducts();
     const result = save();
     console.log(JSON.stringify(args.includes('--quiet') ? { startedAt: result.startedAt, finishedAt: result.finishedAt, productChanges: result.productChanges || 0, executionSkippedReason: result.executionSkippedReason || null, scheduleDecision: decision, sources: result.sources.map(s => ({ id: s.id, status: s.status, count: s.count, requests: s.requests, controlDecision: s.controlDecision, errors: s.errors })) } : result, null, 2));
-    if (report.sources.some(s => ['failed', 'access_stopped', 'partial_failure', 'robots_unverified'].includes(s.status))) process.exitCode = 1;
+    const attemptedRows = report.sources.filter(source => actualAttempts.has(source.id));
+    const sourceIssue = attemptedRows.some(s => ['failed', 'access_stopped', 'partial_failure', 'robots_unverified'].includes(s.status));
+    if (sourceIssue) {
+      // Workflow-only exit codes describe a completed source run, not an exception.
+      // Keep explicit CLI conventions and keep total source failures red after checkpoint publication.
+      process.exitCode = process.env.AQUA_ACTIONS_SOURCE_OUTCOME === '1'
+        ? (result.productChanges > 0 || attemptedRows.some(s => s.status === 'success') ? 2 : 3)
+        : 1;
+    }
     return result;
   } catch (error) {
     report.finishedAt = new Date().toISOString(); report.executionError = error.message;

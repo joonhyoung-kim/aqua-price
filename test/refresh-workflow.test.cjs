@@ -12,14 +12,16 @@ const workflow=read('sources/catalog-refresh.workflow.yml');
 const bashAvailable=process.platform!=='win32'&&spawnSync('bash',['--version'],{encoding:'utf8',timeout:3000}).status===0;
 const schedules=[...workflow.matchAll(/^    - cron: '([^']+)'$/gm)].map(m=>m[1]);
 const expected=['17 11,23 * * *'];
-function runSelection(schedule='',requested=''){
+function runSelection(schedule='',requested='', exitCode=0){
  const block=workflow.match(/      - name: Refresh registered sources\n([\s\S]*?)(?=      - name:)/)?.[1];
  assert.ok(block,'collector step exists');
  const command=block.split('        run: |\n')[1].split('\n').map(line=>line.replace(/^          /,'')).join('\n');
  const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'aqua-schedule-'));
  try{
-  fs.writeFileSync(path.join(cwd,'npm'),'#!/bin/sh\nprintf \'%s\\n\' "$@"\n',{mode:0o755});
-  return spawnSync('bash',['-e','-o','pipefail','-c',command],{cwd,encoding:'utf8',timeout:5000,env:{...process.env,PATH:cwd+path.delimiter+process.env.PATH,EVENT_SCHEDULE:schedule,REQUESTED_MODE:requested}});
+  fs.writeFileSync(path.join(cwd,'npm'),'#!/bin/sh\nprintf \'%s\\n\' "$@"\nexit '+exitCode+'\n',{mode:0o755});
+  const output=path.join(cwd,'github-output');
+  const result=spawnSync('bash',['-e','-o','pipefail','-c',command],{cwd,encoding:'utf8',timeout:5000,env:{...process.env,PATH:cwd+path.delimiter+process.env.PATH,EVENT_SCHEDULE:schedule,REQUESTED_MODE:requested,GITHUB_OUTPUT:output}});
+  return {...result, stepOutput:fs.existsSync(output)?fs.readFileSync(output,'utf8').trim():''};
  }finally{fs.rmSync(cwd,{recursive:true,force:true});}
 }
 test('exactly two shared-budget slots at Korea 08:17 and 20:17, with no duplicate slots',()=>{
@@ -66,6 +68,10 @@ test('data-only production publication, pacing, recovery and both validation gat
  assert.match(workflow,/timeout-minutes: 30/);assert.match(workflow,/cancel-in-progress: false/);
  assert.match(workflow,/Preserve lastgood and refusal quarantine\n        if: always\(\)/);
  assert.match(workflow,/Report source failures without retrying/);
+ assert.match(workflow,/git show "\$preview_base:sources\/collector-controls\.json"/);
+ assert.match(workflow,/AQUA_CONTROLS_PATH="\$\{RUNNER_TEMP\}\/aqua-collector-controls\.json" npm run collect/);
+ assert.match(workflow,/Report partial collection\n        if: success\(\) && steps\.collect\.outputs\.sources == 'partial'/);
+ assert.doesNotMatch(workflow,/continue-on-error: true/);
  assert.doesNotMatch(workflow,/--refresh-known|--discover|cancel-in-progress: true/);
  assert.match(workflow,/git fetch origin main preview/);assert.match(workflow,/fetch-depth: 0/);
  assert.match(read('scripts/collect-catalog.cjs'),/executionBudgetMs\s*=\s*18\s*\*\s*60\s*\*\s*1000/);
@@ -84,4 +90,11 @@ test('combined lane permits both new slots and blocks repeats within the slot',(
  assert.equal(check(older,'2026-11-22T11:17:00Z').due,true);
  assert.equal(check(next,'2026-11-22T11:45:00Z').due,false);
  assert.equal(check(next,'2026-11-22T23:17:00Z').due,true);
+});
+
+test('only declared completed collection outcomes continue to validation', {skip:!bashAvailable},()=>{
+ for(const [code,outcome] of [[0,'ok'],[2,'partial'],[3,'failed']]){
+  const result=runSelection('', 'all', code);assert.equal(result.status,0);assert.equal(result.stepOutput,'sources='+outcome);
+ }
+ for(const code of [1,124,137]){const result=runSelection('', 'all', code);assert.equal(result.status,code);assert.equal(result.stepOutput,'');}
 });

@@ -19,6 +19,7 @@
  function stateLabel(draft,saved){return canonical(draft)===canonical(saved)?'GitHub에서 확인한 저장본과 같습니다.':'초안 변경됨 · 아직 GitHub에 저장하지 않았습니다.';}
  let state=null;
  const node=id=>document.getElementById(id);
+ const sellerPanel=()=>node('controlSellers');
  function message(text){const n=node('controlsMessage');if(n)n.textContent=text;}
  function draw(){if(!state)return;const focusedSource=document.activeElement?.dataset?.controlSource;for(const mode of Object.keys(OPTIONS)){const select=node('interval-'+mode);select.value=String(state.draft.intervalsHours[mode]);select.disabled=state.busy;}
   const draft=node('controlsDraft');draft.value=JSON.stringify(state.draft,null,2)+'\n';
@@ -29,14 +30,20 @@
   node('githubRevision').textContent=state.baseSha?'GitHub에서 확인한 파일 버전: '+state.baseSha.slice(0,12):'GitHub 최신 저장본 미확인';
   const applied=state.data.controls?.collectorRevision;
   node('collectorRevision').textContent=applied?'마지막 수집에서 사용한 설정: '+applied.slice(0,12)+' · 이후 변경은 다음 해당 수집에서 반영':'이 설정 기능을 사용한 수집 실행은 아직 확인되지 않았습니다.';
-  state.render?.();
-  if(focusedSource){const inputs=node('rows').querySelectorAll?.('[data-control-source]')||[];const target=[...inputs].find(input=>input.dataset.controlSource===focusedSource);if(target&&!target.disabled)target.focus();}
+  if(sellerPanel())drawSellers();else state.render?.();
+  if(focusedSource){const inputs=(sellerPanel()||node('rows')).querySelectorAll?.('[data-control-source]')||[];const target=[...inputs].find(input=>input.dataset.controlSource===focusedSource);if(target&&!target.disabled)target.focus();}
  }
  function toggleMarkup(source){
   if(!state)return '';
   const blocked=source.control?.registryEligible===false||source.enabled===false&&source.control?.registryEligible!==true;
   const checked=state.draft.sources[source.id]?.enabled===true;
-  return `<label class="source-toggle"><input type="checkbox" data-control-source="${esc(source.id)}" ${checked?'checked':''} ${blocked&&!checked||state.busy?'disabled':''} aria-label="${esc(source.name)} 수집 초안 ON/OFF"> ${checked?'ON':'OFF'}</label><small>초안 설정${blocked?' · 원래 수집 불가':''}</small>`;
+  const saved=state.saved?.sources[source.id]?.enabled;
+  return `<label class="source-toggle"><input type="checkbox" data-control-source="${esc(source.id)}" ${checked?'checked':''} ${blocked&&!checked||state.busy?'disabled':''} aria-label="${esc(source.name)} 수집 초안 ON/OFF"> ${checked?'ON':'OFF'}</label><small>${saved===undefined?'GitHub 저장값 확인 전':'저장 '+(saved?'ON':'OFF')+(saved!==checked?' · 미저장 변경':'')}${blocked?' · 수집 지원 안 됨':''}</small>`;
+ }
+ function drawSellers(){
+  const host=sellerPanel(), query=(node('controlSellerQuery')?.value||'').trim().toLowerCase();
+  const rows=state.data.sources.filter(s=>String(s.name+' '+s.domain).toLowerCase().includes(query));
+  host.innerHTML=rows.length?rows.map(s=>'<div><strong>'+esc(s.name)+'</strong>'+toggleMarkup(s)+'</div>').join(''):'<p>일치하는 판매처가 없습니다.</p>';
  }
  async function remote(){
   const response=await fetch(API_URL,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!response.ok)throw Error('GitHub 설정을 확인하지 못했습니다 ('+response.status+').');
@@ -55,7 +62,8 @@
   const ids=data.sources.map(s=>s.id),config=normalize(data.controls.config,ids);state={data,ids,draft:structuredClone(config),saved:null,baseSha:null,conflict:false,busy:false,render};
   node('githubSettings').href=EDIT_URL;
   for(const [mode,options]of Object.entries(OPTIONS)){const select=node('interval-'+mode);select.innerHTML=options.map(h=>`<option value="${h}">${h<24?h+'시간':h/24+'일'}</option>`).join('');select.addEventListener('change',()=>{state.draft.intervalsHours[mode]=Number(select.value);message('초안을 변경했습니다. GitHub에 저장하기 전에는 적용되지 않습니다.');draw();});}
-  node('rows').addEventListener('change',event=>{const id=event.target?.dataset?.controlSource;if(!id||!state.draft.sources[id])return;const source=data.sources.find(s=>s.id===id);if(source?.control?.registryEligible===false&&event.target.checked)return;state.draft.sources[id].enabled=event.target.checked===true;message('초안을 변경했습니다. GitHub에 저장하기 전에는 적용되지 않습니다.');draw();});
+  (sellerPanel()||node('rows')).addEventListener('change',event=>{const id=event.target?.dataset?.controlSource;if(!id||!state.draft.sources[id])return;const source=data.sources.find(s=>s.id===id);if(source?.control?.registryEligible===false&&event.target.checked)return;state.draft.sources[id].enabled=event.target.checked===true;message('초안을 변경했습니다. GitHub에 저장하기 전에는 적용되지 않습니다.');draw();});
+  node('controlSellerQuery')?.addEventListener('input',drawSellers);
   node('copyControls').addEventListener('click',copy);node('verifyControls').addEventListener('click',verify);node('reloadControls').addEventListener('click',reload);
   draw();reload();
  }

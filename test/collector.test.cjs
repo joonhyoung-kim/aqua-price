@@ -282,3 +282,15 @@ test('fresh parse failure defers a day but never refreshes the preserved offer o
  const record=result.productRefreshDeferrals[keyOf(ctx.url)];assert.equal(record.reason,'detail_parse_failed');
  assert.ok(record.issues.includes('no_product_jsonld'));assert.equal(Date.parse(record.retryAfter)-Date.parse(record.lastFailureAt),86400000);
 });
+
+test('A2BE normalizes a literal line break only on the matching identity and still requires price evidence',()=>{
+ const ctx={sourceId:'retailer-23',domain:'a2be.net',url:'https://a2be.net/product/detail.html?product_no=15521',name:'A2BE',type:'live',subtype:'fish',observedAt:'2026-12-02T00:00:00Z'};
+ const title='브론즈 아보카도 민물 복어';
+ const ld=(sku,price=1000)=>'<script type="application/ld+json">'+JSON.stringify({'@type':'Product',name:title+'<br>5cm전후',sku,offers:{'@type':'Offer',price,priceCurrency:'KRW'}})+'</script>';
+ const visible='<h2>'+title+'<br>5cm전후</h2><p>1,000원</p>';
+ const good=parseProductPage(visible+ld('cafe24_lpjart_1_15521'),ctx);
+ assert.equal(good.status,'success');assert.equal(good.items[0].title,title+' 5cm전후');
+ assert.equal(parseProductPage(visible+ld('cafe24_lpjart_1_15522'),ctx).items.length,0);
+ assert.equal(parseProductPage(visible+ld('cafe24_lpjart_1_15521',2000),ctx).items.length,0);
+ assert.equal(parseProductPage(visible+ld('cafe24_lpjart_1_15521'),{...ctx,domain:'example.invalid',url:'https://example.invalid/product/detail.html?product_no=15521'}).items.length,0);
+});

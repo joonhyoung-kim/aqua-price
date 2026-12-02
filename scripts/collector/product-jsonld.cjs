@@ -175,7 +175,14 @@ function parseProductPage(html, context) {
   const meta={};for(const m of html.matchAll(/<meta\b[^>]*>/gi)){const tag=m[0],key=tag.match(/\bproperty\s*=\s*["'](product:(?:sale_)?price:(?:amount|currency))["']/i)?.[1],value=tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i)?.[1];if(key&&value!==undefined)meta[key]=value;}
   for (const product of products) {
     if(!product._groupName && groupedSkus.has(product.sku))continue;
-    const title = typeof product.name === 'string' ? decode(product.name).trim() : '';
+    const rawTitle = typeof product.name === 'string' ? decode(product.name).trim() : '';
+    const page = new URL(context.url);
+    const pageNumber = page.searchParams.get('product_no') || page.pathname.match(/^\/product\/[^/]+\/(\d+)\//)?.[1];
+    // A2BE exposes a literal line break in otherwise valid Product names.
+    // Normalize only a single-product record whose Cafe24 SKU matches this page.
+    const a2beName = host(context.url) === 'a2be.net' && products.length === 1
+      && /^\d+$/.test(pageNumber || '') && product.sku === 'cafe24_lpjart_1_' + pageNumber;
+    const title = a2beName ? normalizeIdentityText(rawTitle.replace(/<br\s*\/?>/gi, ' ')) : rawTitle;
     const properties=Array.isArray(product.additionalProperty)?product.additionalProperty:product.additionalProperty?[product.additionalProperty]:[];
     const sizeMember = context.domain.replace(/^www\./,'') === 'selvas.co.kr' && product[GROUP_MEMBER] && product[GROUP_MEMBER].group.variesBy?.includes('size');
     const selected = sizeMember ? verifiedSizeMember(html,product,context) : !product._groupName && require("./selected-variant.cjs").selectedVariant(html, product, context, visibleText);

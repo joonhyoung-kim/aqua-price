@@ -22,8 +22,21 @@ let lastGridHTML=null,lastTreeHTML=null,historyReady=false,restoringHistory=fals
 function draftStatus(){
  const changed=draftQuery.trim()!==filters.query,clear=$('#clearSearchField');
  $('#draftStatus').hidden=!changed;
- $('#draftStatus').textContent=changed?'입력 중 · Enter로 검색':'';
+ $('#draftStatus').textContent=changed?'입력 중 · Enter로 전체 검색':'';
  if(clear)clear.hidden=!draftQuery&&!filters.query;
+}
+function applyTypedSearch(query){
+  const nextType=query?'all':filters.type;
+  if(query===filters.query&&nextType===filters.type)return false;
+  filters.sort=sortForSearch(query);
+  filters.query=query;
+  if(query){
+    Object.assign(filters,{type:'all',subtype:'all',fishGroup:'all',liveGroup:'all',browseGroup:'all',gearCategory:'all',gearGroup:'all',productRole:'all',...AquaCatalog.specialDefaults});
+    expandedBrowse=null;expandedGear=null;
+  }
+  draftQuery=query;$('#query').value=query;
+  render();
+  return true;
 }
 function money(amount){return amount.toLocaleString('ko-KR',{maximumFractionDigits:2});}
 function displayName(product){return product.name;}
@@ -203,10 +216,7 @@ $('#search').addEventListener('submit',event=>{
   if(composing||compositionEnter||event.isComposing===true)return;
   draftQuery=$('#query').value;
   const nextQuery=draftQuery.trim();
-  if(nextQuery===filters.query)return;
-  filters.sort=sortForSearch(nextQuery);
-  filters.query=nextQuery;
-  render();
+  applyTypedSearch(nextQuery);
 });
 $('#shoppingFilters').addEventListener('submit',event=>{
   event.preventDefault();const next={...filters,seller:$('#seller').value,comparison:$('#comparison').value,observedDays:$('#observedDays').value==='all'?'all':Number($('#observedDays').value)};
@@ -224,7 +234,7 @@ if(typeof addEventListener==='function')addEventListener('popstate',()=>{restori
 $('#query').value = draftQuery;
 $('#includeUnknown').checked = filters.includeUnknownRegistration;
 render();
-fetch('catalog.json?view='+Date.now(), { cache: 'no-store' }).then(response => {
+fetch('catalog.json', { cache: 'no-cache' }).then(response => {
   if (!response.ok) throw Error('data response ' + response.status);
   return response.json();
 }).then(value => { catalogQuery=AquaCatalog.createCatalogQuery(value); catalog=catalogQuery.catalog; render(); }).catch(() => {

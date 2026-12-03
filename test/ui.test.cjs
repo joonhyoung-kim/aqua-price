@@ -41,16 +41,17 @@ test('livestock pagination loses no options and gear grouping remains unchanged'
  const gearApp=await setup({...actual,products:gearRows},false,'?type=gear',true,true);
  assert.equal(gearApp.names().length,1);assert.match(gearApp.nodes.grid.innerHTML,/같은 상품의 다른 옵션/);
 });
-test('all livestock cards hide auxiliary evidence and duplicate quantity while preserving prices and options',async()=>{
+test('livestock cards show compact purchase information while retaining prices and options',async()=>{
  for(const subtype of ['fish','shrimp','aquatic_plant','snail']){
   const app=await setup(actual,false,'?type=live&subtype='+subtype,true,true),html=app.nodes.grid.innerHTML;
+  assert.match(html,/card-purchase-summary/);assert.match(html,/card-price-time/);
   assert.match(html,/live-offer/);assert.match(html,/seller-label/);assert.match(html,/class="source"/);
   assert.doesNotMatch(html,/class="(?:shipping|observed|stock-unknown|offer-details)"|상품 상세·확인 정보|총 \d+마리|옵션·수량 미확인/);
  }
  const fish=await setup(uxFixture,false,'?type=live&query=체리바브',true,true);
  assert.match(fish.nodes.grid.innerHTML,/마리당/);assert.match(fish.nodes.grid.innerHTML,/data-favorite/);
  const gear=await setup(actual,false,'?type=gear',true,true);
- assert.match(gear.nodes.grid.innerHTML,/class="shipping"/);assert.match(gear.nodes.grid.innerHTML,/상품 상세·확인 정보/);assert.doesNotMatch(gear.nodes.grid.innerHTML,/live-offer/);
+ assert.match(gear.nodes.grid.innerHTML,/class="card-shipping/);assert.match(gear.nodes.grid.innerHTML,/상품 상세·확인 정보/);assert.doesNotMatch(gear.nodes.grid.innerHTML,/live-offer/);
 });
 test('enhanced UI keeps drafts and IME separate, restores saved conditions and never exposes missing favorites',async()=>{
  let saved;const storage={getItem:()=>saved,setItem:(_k,v)=>{saved=v;}};
@@ -130,6 +131,22 @@ test('enhanced price comparison retains exact option links and individual filter
  assert.match(n.sellerComparisons.innerHTML,/93,000/);assert.match(n.sellerComparisons.innerHTML,/128,000/);assert.doesNotMatch(n.sellerComparisons.innerHTML,/206,000/);
  n.activeFilters.listeners.click({target:{closest:()=>({dataset:{clearFilter:'query'}})}});assert.equal(n.query.value,'');assert(!n.activeFilters.innerHTML.includes('섭스프로 ×'));
  n.activeFilters.listeners.click({target:{id:'clearAllFilters',closest:()=>null}});assert.equal(n.compareAcross.checked,false);
+});
+test('typed model search from livestock exposes gear without an extra range click',async()=>{
+ const app=await setup(actual,false,'?type=live&subtype=shrimp',true,true),n=app.nodes;
+ n.query.value='에하임 2215';n.query.listeners.input({target:n.query});n.search.listeners.submit({preventDefault(){}});
+ const filters=AquaCatalog.filtersFromSearch(app.search());assert.equal(filters.type,'all');assert.equal(filters.subtype,'all');
+ assert.match(n.grid.innerHTML,/card-pack">본체/);assert.match(n.grid.innerHTML,/card-pack">세트/);
+ assert.match(n.grid.innerHTML,/배송비 미확인/);assert.doesNotMatch(n.grid.innerHTML,/배송 포함 예상 [0-9,]+원/);
+});
+test('card shipping total is printed only with complete quantity and fee evidence',async()=>{
+ const base=uxFixture.products.find(p=>p.type==='live'&&p.name==='체리바브 5마리');assert(base);
+ const observedAt=new Date().toISOString();
+ const p={...base,observedAt,minimumOrderPacks:1,shipping:{amount:3000,currency:'KRW'},shippingPolicy:{verified:true,sellerId:base.sellerId,evidenceUrl:base.sourceUrl,observedAt,amount:3000,freeThreshold:null,chargeUnit:'order',conditionsComplete:true,packaging:{amount:1000,unit:'order'}}};
+ const {nodes}=await setup({...uxFixture,asOf:observedAt,products:[p]},false,'?type=live',true,true);assert.match(nodes.grid.innerHTML,/5마리 묶음/);
+ const total=(p.price.amount+4000).toLocaleString('ko-KR');assert.ok(nodes.grid.innerHTML.includes('배송 포함 예상 '+total+'원'));assert.match(nodes.grid.innerHTML,/card-price-time/);
+ const partial=await setup({...uxFixture,asOf:observedAt,products:[{...p,shippingPolicy:{...p.shippingPolicy,conditionsComplete:false}}]},false,'?type=live',true,true);
+ assert.match(partial.nodes.grid.innerHTML,/기본 배송 3,000원 · 합계 미확인/);assert.doesNotMatch(partial.nodes.grid.innerHTML,/배송 포함 예상 [0-9,]+원/);
 });
 // Existing card/gear scenarios use an explicit URL; default-entry behavior has its own regression.
 async function setup(data = actual, fail = false, search = '?type=gear&subtype=aquatic_plant', grouped = false, enhanced = false, localStorage) {
@@ -432,7 +449,8 @@ test('livestock subfilters default to plants, show honest empty categories and s
   app.type('gear'); assert.equal(app.nodes.livestockFilters.hidden, true); assert.equal(app.names().length, 24);
   app.type('live'); assert.match(app.nodes.resultTitle.textContent, /달팽이/); assert.equal(app.names().length,Math.min(24,actual.products.filter(p=>p.subtype==='snail').length));
   app.subtype('aquatic_plant'); assert.equal(app.names().length, Math.min(24,plants.length));
-  app.nodes.query.value='2구'; app.nodes.query.listeners.input({target:app.nodes.query}); app.nodes.search.listeners.submit({preventDefault(){}}); assert.equal(app.names().length, Math.min(24,AquaCatalog.selectProducts(actual,{type:'live',subtype:'aquatic_plant',sort:'low',days:'all',query:app.nodes.query.value,includeUnknownRegistration:true}).rows.length));
+  app.nodes.query.value='2구'; app.nodes.query.listeners.input({target:app.nodes.query}); app.nodes.search.listeners.submit({preventDefault(){}}); assert.equal(AquaCatalog.filtersFromSearch(app.search()).type,'all'); assert.equal(app.names().length,Math.min(24,AquaCatalog.selectProducts(actual,AquaCatalog.filtersFromSearch(app.search())).rows.length));
+  app.type('live');app.subtype('aquatic_plant');
   app.subtype('fish'); assert.deepEqual(app.names(), []); app.subtype('aquatic_plant'); assert.equal(app.names().length, Math.min(24,AquaCatalog.selectProducts(actual,{type:'live',subtype:'aquatic_plant',sort:'low',days:'all',query:app.nodes.query.value,includeUnknownRegistration:true}).rows.length));
   app.nodes.query.value='찾을수없는상품'; app.nodes.query.listeners.input({target:app.nodes.query}); app.nodes.search.listeners.submit({preventDefault(){}}); assert.deepEqual(app.names(), []); assert.match(app.nodes.grid.innerHTML, /검색어/);
 });
@@ -594,16 +612,17 @@ test('gear hierarchy counts and breadcrumbs filter by parent and leaf; parent ch
  app.chooseGear('all','all');assert.deepEqual(app.names(),gear.slice(0,24).map(p=>p.name));
 });
 
-test('gear selection cannot apply a draft query and survives URL reload and livestock switches',async()=>{
+test('gear browsing survives reload; submitting its draft searches all product types',async()=>{
  const app=await setup(actual,false,'?type=gear');
  app.nodes.query.value='HJ-952';app.nodes.query.listeners.input({target:app.nodes.query});
  app.chooseGear('filter_internal','filtration');assert.ok(app.names().length>1);assert.ok(!app.search().includes('query='));
+ const browsed=await setup(actual,false,app.search());assert.deepEqual(browsed.names(),app.names());assert.match(browsed.nodes.groupPath.textContent,/측면·내부/);
  app.nodes.search.listeners.submit({preventDefault(){}});
  const matches=AquaCatalog.selectProducts(actual,AquaCatalog.filtersFromSearch(app.search())).rows;
  assert.ok(matches.length>0);assert.ok(matches.every(p=>p.name.includes('HJ-952')));assert.deepEqual(app.names(),matches.slice(0,24).map(p=>p.name));
  const reloaded=await setup(actual,false,app.search());assert.deepEqual(reloaded.names(),app.names());
- assert.equal(reloaded.nodes.query.value,'HJ-952');assert.match(reloaded.nodes.groupPath.textContent,/측면·내부/);
- app.type('live');app.subtype('shrimp');app.type('gear');assert.deepEqual(app.names(),reloaded.names());
+ assert.equal(reloaded.nodes.query.value,'HJ-952');assert.equal(AquaCatalog.filtersFromSearch(app.search()).type,'all');
+ app.type('live');app.subtype('shrimp');app.type('gear');assert.equal(AquaCatalog.filtersFromSearch(app.search()).query,'HJ-952');
  app.tool.execute({type:'gear',sort:'low',days:'all',gearCategory:'lighting',query:''});
  assert.equal(AquaCatalog.filtersFromSearch(app.search()).gearGroup,'all');assert.match(app.nodes.resultTitle.textContent,/조명/);
  assert.throws(()=>app.tool.execute({type:'gear',sort:'low',days:'all',gearCategory:'lighting',gearGroup:'heater'}));

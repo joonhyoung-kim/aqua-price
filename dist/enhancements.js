@@ -31,15 +31,39 @@ function estimateHTML(p){
   if(e.subtotal===undefined)return '<p class="estimate">'+escapeHtml(e.reason)+'</p>';
   return '<div class="estimate">희망 '+e.wanted+e.unit+' → '+e.packs+'묶음 · 실제 '+e.actual+e.unit+'<br>예상 상품금액 '+money(e.subtotal)+'원'+(!e.minimumConfirmed?'<br>최소 주문 조건 별도 확인':'')+(e.total===null?(partial?'<br>상품+기본배송 '+money(partial.knownSubtotal)+'원 · 지역·포장비 미확인':'<br>배송 포함 합계 미확인'):'<br>배송 '+money(e.shipping)+'원 + 포장 '+money(e.packaging)+'원 = 예상 합계 '+money(e.total)+'원')+'</div>';
 }
+function cardPurchaseSummary(p,f,status){
+  const hasCount=Boolean(f.count&&(!f.reason||f.optionConfirmed));
+  const gear=p.type==='gear';
+  const label=gear?AquaCatalog.productRole(p).label:hasCount?f.count+f.unit+(f.count>1?' 묶음':''):'수량 미확인';
+  const estimate=status.comparable&&p.price.amount>0&&hasCount
+    ? AquaCatalog.estimatePurchase(p,filters.wantedQty||f.count,p.shippingPolicy) : null;
+  const standardShipping=status.comparable&&p.price.amount>0?AquaCatalog.knownShipping(p,estimate?.subtotal??p.price.amount):null;
+  let shippingText='배송비 미확인';
+  let exact=false;
+  if(estimate?.total!=null){
+    shippingText='배송 포함 예상 '+money(estimate.total)+'원'+(estimate.packs>1?' · '+estimate.packs+'묶음':'');
+    exact=true;
+  }else if(standardShipping){
+    shippingText='기본 배송 '+money(standardShipping.shipping)+'원 · 합계 미확인';
+  }else if(p.shipping?.amount>0){
+    shippingText='배송비 '+money(p.shipping.amount)+'원 표기 · 조건 확인';
+  }else if(p.shipping?.amount===0){
+    shippingText='배송비 0원 표기 · 조건 확인';
+  }
+  const date=Date.parse(p.observedAt),valid=Number.isFinite(date)&&date<=Date.now();
+  const freshness=valid?'<time class="card-price-time" datetime="'+escapeHtml(p.observedAt)+'" title="'+escapeHtml(formatTime(p.observedAt))+'">가격 '+escapeHtml(AquaCatalog.relativeObservation(p))+'</time>':'<span class="card-price-time">가격 확인 시점 미확인</span>';
+  return '<div class="card-purchase-summary"><span class="card-pack">'+escapeHtml(label)+'</span><span class="card-shipping'+(exact?' confirmed':'')+'">'+escapeHtml(shippingText)+'</span></div>'+freshness;
+}
 offerHTML=function(p){
-  const f=AquaCatalog.purchaseFacts(p),u=AquaCatalog.unitPrice(p),status=AquaCatalog.comparisonStatus(p),age=AquaCatalog.observationAge(p);
+  const f=AquaCatalog.purchaseFacts(p),u=AquaCatalog.unitPrice(p),status=AquaCatalog.comparisonStatus(p);
   const price=status.comparable?(p.price.amount===0?status.label:money(p.price.amount)+' 원'):status.label;
   const saved=library.read().favorites.some(x=>x.id===p.id);
   if(p.type==='live'){
-    const spec=livestockCardSpec(p);
-    return '<div class="offer live-offer" data-offer-id="'+escapeHtml(p.id)+'">'+(spec?'<div class="offer-spec">'+escapeHtml(spec)+'</div>':'')+'<div class="price">'+escapeHtml(price)+'</div>'+(u?'<div class="unit-price">'+u.unit+'당 '+money(u.amount)+'원</div>':'')+estimateHTML(p)+'<div class="seller-label">'+escapeHtml(AquaCatalog.sellerDisplay(catalogQuery.seller(p.sellerId)))+'</div><div class="offer-actions"><a class="source" href="'+escapeHtml(p.sourceUrl)+'" target="_blank" rel="noopener noreferrer">판매처 보기 ↗</a><button type="button" data-favorite="'+escapeHtml(p.id)+'" aria-pressed="'+saved+'">'+(saved?'♥ 관심':'♡ 관심')+'</button></div></div>';
+    const rawSpec=livestockCardSpec(p);
+    const spec=f.count&&(!f.reason||f.optionConfirmed)&&/^(?:(?:수량|판매단위|옵션)\s*[:：]?\s*)?\d+\s*(?:마리|쌍|개)(?:\s*묶음)?$/.test(rawSpec)?'':rawSpec;
+    return '<div class="offer live-offer" data-offer-id="'+escapeHtml(p.id)+'">'+(spec?'<div class="offer-spec">'+escapeHtml(spec)+'</div>':'')+'<div class="price">'+escapeHtml(price)+'</div>'+cardPurchaseSummary(p,f,status)+(u?'<div class="unit-price">'+u.unit+'당 '+money(u.amount)+'원</div>':'')+estimateHTML(p)+'<div class="seller-label">'+escapeHtml(AquaCatalog.sellerDisplay(catalogQuery.seller(p.sellerId)))+'</div><div class="offer-actions"><a class="source" href="'+escapeHtml(p.sourceUrl)+'" target="_blank" rel="noopener noreferrer">판매처 보기 ↗</a><button type="button" data-favorite="'+escapeHtml(p.id)+'" aria-pressed="'+saved+'">'+(saved?'♥ 관심':'♡ 관심')+'</button></div></div>';
   }
-  return '<div class="offer" data-offer-id="'+escapeHtml(p.id)+'"><div class="offer-spec">'+escapeHtml(AquaCatalog.offerSpec(p))+'</div><div class="price">'+escapeHtml(price)+'</div>'+(u?'<div class="unit-price">'+(f.volume?'내용량 '+money(f.volume.amount)+(f.volume.dimension==='volume'?'mL':'g'):'총 '+u.count+u.unit)+' · '+u.unit+'당 '+money(u.amount)+'원</div>':'')+estimateHTML(p)+'<div class="shipping">'+(p.shipping===null?'배송비 미확인':('배송비 '+money(p.shipping.amount)+'원 표시'))+'</div><div class="observed'+(age.stale?' stale':'')+'">'+escapeHtml('가격 '+AquaCatalog.relativeObservation(p))+'</div><div class="stock-unknown">'+(p.available===true?'재고: 마지막 상품 확인 당시 판매 가능':'재고 미확인')+'</div><div class="seller-label">'+escapeHtml(AquaCatalog.sellerDisplay(catalogQuery.seller(p.sellerId)))+'</div><div class="offer-actions"><a class="source" href="'+escapeHtml(p.sourceUrl)+'" target="_blank" rel="noopener noreferrer">판매처 보기 ↗</a><button type="button" data-favorite="'+escapeHtml(p.id)+'" aria-pressed="'+saved+'">'+(saved?'♥ 관심':'♡ 관심')+'</button></div><details class="offer-details"><summary>상품 상세·확인 정보</summary><p>원문: '+escapeHtml(p.originalTitle||p.name)+'</p><p>'+escapeHtml(f.basis||'구매 수량 근거 없음')+(f.reason?' · '+escapeHtml(f.reason):'')+'</p><p>'+escapeHtml(shippingDetail(p))+'</p><time datetime="'+escapeHtml(p.observedAt)+'">가격·상품 확인 '+escapeHtml(formatTime(p.observedAt))+'</time><p>가격 확인과 현재 재고는 다릅니다. 주문 전에 판매처의 옵션과 재고를 확인하세요.</p></details></div>';
+  return '<div class="offer" data-offer-id="'+escapeHtml(p.id)+'"><div class="offer-spec">'+escapeHtml(AquaCatalog.offerSpec(p))+'</div><div class="price">'+escapeHtml(price)+'</div>'+cardPurchaseSummary(p,f,status)+(u?'<div class="unit-price">'+(f.volume?'내용량 '+money(f.volume.amount)+(f.volume.dimension==='volume'?'mL':'g'):'총 '+u.count+u.unit)+' · '+u.unit+'당 '+money(u.amount)+'원</div>':'')+estimateHTML(p)+'<div class="stock-unknown">'+(p.available===true?'재고: 마지막 상품 확인 당시 판매 가능':'재고 미확인')+'</div><div class="seller-label">'+escapeHtml(AquaCatalog.sellerDisplay(catalogQuery.seller(p.sellerId)))+'</div><div class="offer-actions"><a class="source" href="'+escapeHtml(p.sourceUrl)+'" target="_blank" rel="noopener noreferrer">판매처 보기 ↗</a><button type="button" data-favorite="'+escapeHtml(p.id)+'" aria-pressed="'+saved+'">'+(saved?'♥ 관심':'♡ 관심')+'</button></div><details class="offer-details"><summary>상품 상세·확인 정보</summary><p>원문: '+escapeHtml(p.originalTitle||p.name)+'</p><p>'+escapeHtml(f.basis||'구매 수량 근거 없음')+(f.reason?' · '+escapeHtml(f.reason):'')+'</p><p>'+escapeHtml(shippingDetail(p))+'</p><time datetime="'+escapeHtml(p.observedAt)+'">가격·상품 확인 '+escapeHtml(formatTime(p.observedAt))+'</time><p>가격 확인과 현재 재고는 다릅니다. 주문 전에 판매처의 옵션과 재고를 확인하세요.</p></details></div>';
 };
 function restoreFilters(next){filters=next;draftQuery=filters.query;$('#query').value=draftQuery;expandedBrowse=null;expandedGear=null;render();}
 function resetFilterPanel(){
@@ -86,7 +110,7 @@ function paintSuggestions(){const list=$('#searchSuggestions');list.hidden=!sugg
 function chooseSuggestion(i){
  const query=suggestions[i];if(!query||composing)return;
  closeSuggestions();
- restoreFilters({...filters,query,sort:sortForSearch(query)});
+ applyTypedSearch(query);
  library.search(filters.query);renderLibrary();$('#query').focus?.({preventScroll:true});
 }
 $('#searchStarters')?.addEventListener('click',event=>{
@@ -98,7 +122,7 @@ $('#searchStarters')?.addEventListener('click',event=>{
  library.search(filters.query);renderLibrary();
 });
 $('#query').setAttribute('role','combobox');$('#query').setAttribute('aria-autocomplete','list');$('#query').setAttribute('aria-controls','searchSuggestions');$('#query').setAttribute('aria-expanded','false');
-$('#query').addEventListener('input',event=>{draftQuery=event.target.value;draftStatus();if(composing)return;suggestions=catalogQuery.suggest(draftQuery,filters.type);suggestionIndex=-1;paintSuggestions();});
+$('#query').addEventListener('input',event=>{draftQuery=event.target.value;draftStatus();if(composing)return;suggestions=catalogQuery.suggest(draftQuery,'all');suggestionIndex=-1;paintSuggestions();});
 $('#query').addEventListener('compositionstart',closeSuggestions);
 $('#clearSearchField')?.addEventListener('click',()=>{
  closeSuggestions();composing=false;compositionEnter=false;
@@ -119,7 +143,7 @@ function favoriteClick(event){const b=event.target.closest('[data-favorite]');if
 $('#grid').addEventListener('click',favoriteClick);$('#sellerComparisons').addEventListener('click',favoriteClick);
 $('#personalLibrary').addEventListener('click',event=>{
   favoriteClick(event);const target=event.target,read=library.read();
-  const recent=target.closest('[data-recent]');if(recent){restoreFilters({...filters,query:read.recent[Number(recent.dataset.recent)]});library.search(filters.query);renderLibrary();}
+  const recent=target.closest('[data-recent]');if(recent){applyTypedSearch(read.recent[Number(recent.dataset.recent)]);library.search(filters.query);renderLibrary();}
   const saved=target.closest('[data-condition]');if(saved)restoreFilters(AquaCatalog.filtersFromSearch(read.saved[Number(saved.dataset.condition)].search));
   const remove=target.closest('[data-remove-condition]');if(remove){library.removeCondition(Number(remove.dataset.removeCondition));renderLibrary();}
   const fav=target.closest('[data-open-favorite]');if(fav){const p=catalog.products.find(p=>p.id===fav.dataset.openFavorite);if(p)restoreFilters({...AquaCatalog.defaultFilters,type:p.type,query:p.name,seller:p.sellerId,comparison:'all'});}
@@ -134,9 +158,8 @@ if($('#productRole')){
  const specialLabels={careTemp:'수온 °C',carePH:'pH',adultMax:'성어 크기 상한 cm',tankLength:'수조 길이 cm',careDifficulty:'관리 조건',filterMethod:'여과 방식',tankLitres:'제조사 수조 L',flowMin:'유량 최솟값 L/h',wattMax:'소비전력 상한 W',hose:'호스',feedTarget:'사료 대상',feedBuoyancy:'사료 형태',particleMax:'입자 상한 mm',mediaPurpose:'여과재 용도',mediaMaterial:'여과재 재질',volumeMin:'용량 최솟값 mL',massMin:'중량 최솟값 g',includeUnknownGuidance:'조건 미확인 제외'};
  const oldChips=chipLabels;chipLabels=function(){const labels=oldChips();for(const k of Object.keys(AquaCatalog.specialDefaults)){if(filters[k]===AquaCatalog.specialDefaults[k]||filters[k]===undefined)continue;labels[k]=specialLabels[k]+(typeof filters[k]==='boolean'?'':' '+($('#'+k)?.selectedOptions?.[0]?.textContent||filters[k]));}return labels;};
  function guidanceHTML(p){const c=AquaCatalog.careProfile(p),e=AquaCatalog.equipmentFacts(p),r=e.reference;let h='';if(c)h+='<p>'+escapeHtml(c.label+' · '+c.id+' · '+c.temperature.join('~')+'°C · pH '+c.ph.join('~')+' · '+c.compatibility)+'</p><a href="'+escapeHtml(c.sourceUrl)+'" target="_blank" rel="noopener">사육 출처</a>';else if(p.type==='live')h+='<p>학명 동정 근거 미확인 · 사육 조건 자동 연결 보류. 필터의 대표 종 참고 자료를 확인하세요.</p>';if(r)h+='<p>'+escapeHtml(r.label+' · '+(r.region?r.region+' '+r.frequencyHz+'Hz 참고: '+r.tankLitres.join('~')+'L, '+r.flowLph+'L/h, '+r.watts+'W, '+r.hose+'mm · ':'')+r.caveat)+'</p><a href="'+escapeHtml(r.sourceUrl)+'" target="_blank" rel="noopener">제조사 출처 · '+AquaCatalog.guidance.checkedAt+' 확인</a>';return h;}
- const oldOffer=offerHTML;offerHTML=function(p){const role=AquaCatalog.productRole(p),shipping=AquaCatalog.knownShipping(p,p.price?.amount),review=p.reviewEvidence;
-  let h=oldOffer(p);h=h.replace('<div class="offer-spec">',(p.type==='gear'?'<span class="role-tag" title="'+escapeHtml(role.basis)+'">'+role.label+'</span>':'')+'<div class="offer-spec">');
-  h=h.replace('<div class="shipping">'+(p.shipping===null?'배송비 미확인':('배송비 '+money(p.shipping.amount)+'원 표시'))+'</div>','<div class="shipping">'+(shipping?'기본 배송 '+money(shipping.shipping)+'원 · 추가비용 미확인':p.shippingPolicy?'배송 조건 확인 후 7일 경과 또는 근거 부족 · 재확인 필요':'배송비 미확인')+'</div>');
+ const oldOffer=offerHTML;offerHTML=function(p){const review=p.reviewEvidence;
+  let h=oldOffer(p);
   const stock=p.stockObservedAt?(p.available===true?'재고: 확인 당시 판매 가능':'재고 미확인'):'재고 확인 시각 미확인';
   h=h.replace(/<div class="stock-unknown">.*?<\/div>/,'<div class="stock-unknown">'+escapeHtml(stock)+'</div>');
   const extra='<p>재고 확인 시각: '+escapeHtml(p.stockObservedAt?formatTime(p.stockObservedAt):'미확인')+'</p>'+guidanceHTML(p)+'<p><a href="'+escapeHtml(review?.url||p.sourceUrl)+'" target="_blank" rel="noopener">'+(review?'원본 후기'+(review.count===null?'':' '+review.count+'개'):'원본에서 후기 확인')+'</a>'+(review?' · '+escapeHtml(formatTime(review.checkedAt))+' 확인 · 평점·구매 인증 미확인':' · 후기 수·위치 미확인')+'</p><fieldset class="watch-controls"><legend>관심상품 관찰 (사이트 열 때만)</legend><label>목표 판매가격 이하 (원)<input data-watch-price="'+escapeHtml(p.id)+'" type="number" min="0" step="1" inputmode="numeric"></label><label><input type="checkbox" data-watch-restock="'+escapeHtml(p.id)+'">확인된 품절 후 재입고 관찰</label><button type="button" data-watch-save="'+escapeHtml(p.id)+'">관찰 저장</button></fieldset><fieldset class="report-controls"><legend>오류 신고 초안 · 운영자 미접수</legend><select data-report-kind="'+escapeHtml(p.id)+'" aria-label="오류 유형"><option value="price">가격이 달라요</option><option value="stock">품절이에요</option><option value="identity">다른 상품이에요</option><option value="link">링크가 안 열려요</option></select><button type="button" data-report-save="'+escapeHtml(p.id)+'">내 브라우저에 초안 저장</button></fieldset>';
@@ -210,7 +233,7 @@ if($('#toggleFilters')){
  $('#toggleFilters').addEventListener('click',()=>openUX5Panel('filters'));
  $('#moreFilters').addEventListener('toggle',()=>$('#toggleFilters').setAttribute('aria-expanded',String($('#moreFilters').open)));
  $('#openFavorites').addEventListener('click',()=>openUX5Panel('favorites'));
- $('#recentSearches').addEventListener('click',e=>{const b=e.target.closest('[data-recent]');const query=b?library.read().recent[Number(b.dataset.recent)]:'';if(query){restoredCondition=false;restoreFilters({...filters,query,sort:sortForSearch(query)});finishUX5Panel(true);}});
+ $('#recentSearches').addEventListener('click',e=>{const b=e.target.closest('[data-recent]');const query=b?library.read().recent[Number(b.dataset.recent)]:'';if(query){restoredCondition=false;applyTypedSearch(query);finishUX5Panel(true);}});
  $('#savedConditions').addEventListener('click',e=>{const b=e.target.closest('[data-condition]'),remove=e.target.closest('[data-remove-condition]');if(b){restoredCondition=true;restoreFilters(AquaCatalog.filtersFromSearch(library.read().saved[Number(b.dataset.condition)].search));}if(remove){library.removeCondition(Number(remove.dataset.removeCondition));renderLibrary();}});
  $('#rangeRecovery').addEventListener('click',e=>{const b=e.target.closest('[data-result-scope]');if(b)restoreFilters(scopeBase(b.dataset.resultScope));});
 

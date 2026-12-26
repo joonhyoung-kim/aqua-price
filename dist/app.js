@@ -239,6 +239,7 @@ $('#includeUnknown').checked = filters.includeUnknownRegistration;
 render();
 function installCatalog(value,prepared){
   catalogQuery=prepared||AquaCatalog.createCatalogQuery(value);
+  if(shoppingMode)$('#grid').setAttribute('aria-busy','false');
   catalog=catalogQuery.catalog;
   render();
 }

@@ -105,3 +105,13 @@ footer .header-admin{color:#466158;font-size:13px}
 }
 
 .side-scroll th{white-space:nowrap}.side-scroll td{word-break:keep-all}.side-scroll .my-total{white-space:nowrap}
+
+/* Keep the footer below the fold until cards or an actionable error are ready. */
+#grid[aria-busy=true]{min-height:100svh;align-content:start}
+#grid[aria-busy=true] .empty{padding-block:32px;border:1px solid #d8e5dd;background:#fff}
+main:has(#grid[aria-busy=true]) #marketNote[hidden]{display:block!important;visibility:hidden;min-height:36px;margin:8px 0 0}
+#marketNote:not([hidden]){min-height:36px}
+@media(max-width:760px){
+ main:has(#grid[aria-busy=true]) #marketNote[hidden],#marketNote:not([hidden]){min-height:34px;margin-block:2px}
+ .results-head #resultTitle{min-height:35px;display:flex;align-items:center}
+}

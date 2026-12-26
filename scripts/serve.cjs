@@ -2,6 +2,8 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const routes = {
+  '/market.css':['market.css','text/css; charset=utf-8'],
+  ...Object.fromEntries(['first.json','market.json','trends.json','robots.txt','sitemap.xml'].map(f=>['/'+f,[f,f.endsWith('json')?'application/json':f.endsWith('xml')?'application/xml':'text/plain']])) ,
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
@@ -20,11 +22,9 @@ const routes = {
   '/admin/status.json': ['admin/status.json', 'application/json; charset=utf-8'],
 };
 // Only public, generated script names are eligible; never arbitrary paths.
-for(const file of fs.readdirSync(path.join(__dirname,'../dist'))){
-  if(/^(?:gear-taxonomy|data-model|app|enhancements)\.[a-f0-9]{12}\.js$/.test(file))routes['/'+file]=[file,'text/javascript; charset=utf-8'];
-}
 http.createServer((req, res) => {
-  const route = routes[new URL(req.url, 'http://localhost').pathname];
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  const route = routes[pathname] || (/^\/(gear-taxonomy|data-model|app|enhancements|shopping)\.[a-f0-9]{12}\.js$/.test(pathname) && fs.existsSync(path.join(__dirname,'../dist',pathname.slice(1))) ? [pathname.slice(1),'text/javascript; charset=utf-8'] : null);
   if (!route) { res.writeHead(404); res.end('Not found'); return; }
   fs.readFile(path.join(__dirname, '..', 'dist', route[0]), (error, content) => {
     if (error) { res.writeHead(500); res.end('Unable to read file'); return; }

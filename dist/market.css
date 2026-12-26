@@ -1,0 +1,107 @@
+#moreResults,#moreResults:hover{color:#fff;background:#10594f;font-weight:700}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:72px}
+footer span,.seller-comparison>p,.row-context{color:#425e54}
+footer .header-admin{color:#466158;font-size:13px}
+#marketNote:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#405f55;font-size:13px;margin:8px 0}
+#marketNote button,#shopDialog button,#compareDock button,#grid .empty button{border:1px solid #bad3c9;background:#fff;border-radius:9px;min-height:40px;padding:6px 12px;color:#10564e;font-weight:650}
+#marketNote button{min-height:36px;background:#e3f3eb;border-color:transparent}
+#shopDialog button:hover,#marketNote button:hover{background:#d9eee5}
+#grid>.live-card .unit-price,.offer .unit-price{display:block;order:6;font-size:13px;font-weight:700;color:#08705a;line-height:1.45}
+#grid>.live-card .seller-label{order:7}
+#grid .card .shop-actions,.comparison-offer .shop-actions{order:14;display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px;position:relative;z-index:3;pointer-events:auto}
+#grid .card .shop-actions button,.comparison-offer .shop-actions button{border:1px solid #d1e1db;cursor:pointer;min-height:39px;border-radius:9px;background:#f5faf7;font-weight:650;font-size:13px;color:#135d51;padding:3px 0;pointer-events:auto}
+#grid .card .shop-actions button[aria-pressed=true],.comparison-offer .shop-actions button[aria-pressed=true],#compareDock #reviewSelection,#grid .empty button,#shopDialog #priceAlert button{color:white;background:#10594f}
+#grid .card:hover{border-color:#87b8a6;box-shadow:0 4px 14px #083e3010}
+#grid .card .name-toggle{display:block;min-height:0;padding:0;border:0;font:inherit;color:inherit;background:none;text-align:left;width:100%;overflow-wrap:anywhere}
+#grid .card .link-warning{font-size:12px;color:#923617}
+#grid .card .card-shipping{color:#405c55}
+#grid>.live-card .price{font-size:21px;letter-spacing:-.04em}
+#compareDock:not([hidden]){display:flex;position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:42;gap:6px;align-items:center;background:white;padding:7px;box-shadow:0 4px 26px #051c2440;border:1px solid #c5d7ce;border-radius:17px;white-space:nowrap}
+#shopDialog{border:0;width:min(720px,96vw);max-height:90dvh;padding:0;border-radius:18px;color:#132f2b;overflow:hidden;box-shadow:0 15px 55px #031c2d4a}
+#shopDialog::backdrop{background:#09272380}
+.shop-head{display:flex;align-items:center;padding:13px 20px;border-bottom:1px solid #d7e4de;justify-content:space-between;gap:8px}
+.shop-head h2{margin:0;font-size:19px}
+#shopContent{max-height:calc(90dvh - 78px);overflow:auto;padding:18px 20px;overscroll-behavior:contain}
+#shopContent h3{font-size:18px;margin:0 0 6px}
+#shopContent p,#shopContent details{font-size:14px;line-height:1.65;color:#3c574f}
+#shopContent .big-price{font-size:25px;margin:8px 6px 2px 0;display:inline-block}
+#shopContent .shop-buy{display:inline-block;border-radius:9px;background:#e4f4ed;font-weight:700;padding:10px;color:#11544a;text-decoration:none;margin:8px 3px 8px 0}
+.side-scroll{overflow:auto;margin:12px 0}
+.side-scroll table{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14px}
+.side-scroll th,.side-scroll td{padding:12px 9px;text-align:left;vertical-align:top;border-bottom:1px solid #dae6e1;min-width:145px;overflow-wrap:anywhere;line-height:1.55}
+.side-scroll th{position:sticky;left:0;min-width:58px;background:#f3f8f5;color:#34594d}
+.side-scroll strong{color:#0a5c4b;font-size:18px}
+.plot{display:grid;grid-template-columns:1fr 1fr;background:#f0f8f5;color:#335a4c;font-size:13px;border-radius:14px;padding:12px;margin:14px 0 4px}
+.plot svg{width:100%;grid-column:1/-1;margin:6px 0}
+.plot span:nth-child(2),.plot span:last-child{text-align:right}
+#priceAlert{border-top:1px solid #d7e4de;margin:12px 0;padding-top:16px}
+#priceAlert>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:8px 0}
+#priceAlert input{width:100%;min-width:0;min-height:44px;border:1px solid #91ada3;padding:7px 12px;border-radius:8px}
+#priceAlert output{color:#08705a;display:block;font-weight:700}
+.row-context{margin-top:4px;font-size:13px}
+#sellerComparisons .seller-comparison{background:white;border:1px solid #bfdace;padding:12px 16px}
+#sellerComparisons .comparison-offer{padding:14px;background:#f5f9f7;border-radius:12px}
+#sellerComparisons .seller-label{display:none}
+@media(min-width:900px){
+ #grid{grid-template-columns:repeat(auto-fill,minmax(198px,1fr))}
+ #grid>.card .art{aspect-ratio:1.48}
+ #marketNote:not([hidden]){margin:8px 0 0}
+ .results-head{margin-top:4px}
+}
+@media(max-width:760px){
+ header>div{padding-block:4px}
+ main{padding-top:5px}
+ .search-workspace .intro{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+ .search-workspace{padding:8px 10px;gap:5px}
+ .search-workspace .choice button,.search-links button[data-search-example],#livestockFilters button{min-height:38px}
+ .search-workspace .search-links{margin-top:0}
+ #marketNote:not([hidden]){margin:4px 0;font-size:12px;gap:4px}
+ #marketNote button{font-size:12px;padding:4px 8px;min-height:34px}
+ .results-head{margin-top:5px}
+ #grid>.live-card .art{aspect-ratio:1.55}
+ #grid>.live-card .body h3{min-height:1.4em}
+ #grid>.live-card .price{order:0;font-size:19px}
+ #grid>.live-card .unit-price{order:1}
+ #grid .card .shop-actions button{font-size:12px}
+ #shopContent{padding:15px}
+ #shopDialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0}
+ .side-scroll td{min-width:110px;padding:10px 6px;font-size:13px}
+ .side-scroll th{min-width:45px;font-size:12px;padding:10px 4px}
+ .side-scroll strong{font-size:15px}
+ #sellerComparisons .comparison-offer{padding:10px}
+}
+@media(max-width:355px){
+ .search-workspace .search-links{display:none}
+ #grid>.live-card .art{max-height:92px}
+ #grid>.live-card .body h3{min-height:0}
+ #marketNote>span{display:none}
+ #grid .card .shop-actions{gap:2px}
+ #grid .card .shop-actions button{font-size:11px}
+}
+
+.cost-input{max-width:128px;width:100%;min-width:76px;min-height:42px;border:1px solid #a8c4b8;border-radius:8px;padding:5px;font-size:14px}
+.my-total{font-size:16px;font-weight:700;color:#10594f}
+#grid .card .shop-actions{order:99}
+#grid>.live-card .seller-label{order:9}
+#grid .card .body .offer .price{color:#0b443d}
+#compareProducts{font-size:13px!important;border-radius:8px;padding:6px 10px!important;background:#e0f2e9;color:#104c40}
+#unitControls:not([hidden]){padding:8px 0}
+@media(max-width:760px){#grid>.live-card .body .offer>.price{order:-1}#grid>.live-card .body .offer>.unit-price{order:0}.side-scroll .cost-input{width:94px}}
+
+@supports (grid-template-rows:subgrid){
+ #grid>.card>.body>.offer>.shop-actions{grid-row:10;width:100%;margin-bottom:4px}
+ #grid>.card>.body>.offer>.link-warning{grid-row:8}
+ #grid>.live-card>.body>.offer>.price{grid-row:3;margin-top:3px}
+ #grid>.live-card>.body>.offer>.unit-price{grid-row:4}
+ #grid>.live-card>.body>.offer>.card-purchase-summary{grid-row:5}
+ #grid>.live-card>.body>.offer>.card-price-time{grid-row:6}
+ #grid>.live-card>.body>.offer>.offer-spec{grid-row:8}
+ #grid>.live-card>.body>.offer>.link-warning{grid-row:11}
+}
+@media(max-width:760px){
+ .brand-lockup .service-description{display:block;font-size:10px;line-height:1.2}
+ #marketNote:not([hidden]){margin-block:2px}
+ .results-head #compareProducts{min-height:36px;font-weight:650}
+}
+
+.side-scroll th{white-space:nowrap}.side-scroll td{word-break:keep-all}.side-scroll .my-total{white-space:nowrap}

@@ -192,9 +192,13 @@
   }
   function subtypeLabel(type){return {fish:'물고기',shrimp:'새우',snail:'달팽이'}[type]||type;}
   function exactIdentity(p){
+    if(p.type==='live'&&!p.comparisonIdentity)return null;
     const f=purchaseFacts(p),text=canonical(p.name+' '+p.spec);
     // Narrow reviewed family: exclude filters, sets, spare parts and Pro Plus.
     if(p.type==='gear'&&/에하임/.test(text)&&/섭스트라트프로/.test(text)&&!(/플러스|plus|세트|포함|외부|부품|교체|본체|221\d|\+/.test(text))&&f.volume?.dimension==='volume')return {key:'eheim:substrat-pro:'+f.volume.amount+':single-media',label:'에하임 섭스트라트 프로 '+f.volume.amount/1000+'L · 여과재 단품',basis:'확인된 브랜드·제품군·내용량·단품 구성'};
+    if(p.type==='gear'&&!p.variantId&&/^(?:\[특가\])?에하임(?:외부여과기뉴클래식2213|뉴클래식2213외부여과기8w)$/.test(canonical(p.name))&&/^(?:판매단위\/옵션:\s*)?(?:기본|미확인)?$/.test(p.spec||'')){
+      return {key:'eheim:classic:2213',label:'에하임 뉴클래식 2213 · 외부여과기',basis:'판매처 원문에서 대조한 본체 모델입니다. 동봉품은 별도 확인하세요.'};
+    }
     const i=p.comparisonIdentity;
     if(i?.verified===true&&httpsUrl(i.evidenceUrl)){
       const fields=p.type==='gear'?['brand','model','specification','contents']:['species','size','sex','grade','quantity'];
@@ -202,7 +206,69 @@
     }
     return null;
   }
-  function compareSellers(rows){const map=new Map();for(const p of rows){const id=exactIdentity(p);if(!id)continue;if(!map.has(id.key))map.set(id.key,{...id,offers:[]});map.get(id.key).offers.push(p);}return [...map.values()].filter(g=>new Set(g.offers.map(p=>p.sellerId)).size>1).map(g=>({...g,offers:g.offers.slice().sort((a,b)=>(a.price?.amount??Infinity)-(b.price?.amount??Infinity))}));}
+  // Exact full designations are suggestions, never an assertion that options
+  // or unlisted accessories match. A reviewed identity takes precedence.
+  function comparableTitle(p){
+    if(p.comparisonIdentity||p.variantId||p.priceCondition||!p.price?.amount||!comparisonStatus(p).comparable)return null;
+    if(p.type==='live'){
+      const unit=unitPrice(p);
+      if(!unit||!['마리','쌍'].includes(unit.unit))return null;
+      const title=p.name.normalize('NFKC').replace(/^\[M\]\s*/i,'').trim();
+      const key=title.replace(/[\s()[\]]/g,'');
+      if(!/^[가-힣a-zA-Z]+\d+(마리|쌍)$/.test(key)||/랜덤|혼합|사은|세트|증정/.test(key)||
+        !/^(?:판매단위\/옵션:\s*)?(?:기본|미확인|\d+\s*(?:마리|쌍)(?:\s*묶음)?)?$/.test(p.spec||''))return null;
+      return {key:'live-title:'+p.subtype+':'+key+':'+unit.count+unit.unit,label:title,candidate:true,
+        basis:'이름과 판매 수량이 같은 후보입니다. 크기·성별·등급은 판매처에서 확인하세요.'};
+    }
+    if(p.type!=='gear')return null;
+    const title=p.name.normalize('NFKC').toLowerCase().replace(/^\s*\[(?:특가|m)\]\s*/,'').trim();
+    if(!/^(?:판매단위\/옵션:\s*)?(?:기본|미확인|단품)?$/.test(p.spec||'')||/선택|랜덤|묶음|증정|호환|중고|리퍼|옵션|세트|사은|포함|패키지|[+/]/.test(title))return null;
+    const key=title.replace(/[\s()[\]]/g,'');
+    if(key.length<7||!/[0-9]/.test(key)||!/[가-힣a-z]/.test(key))return null;
+    return {key:'title:'+key,label:title,basis:'상품명과 표기 규격이 일치합니다. 옵션·구성은 판매처에서 확인하세요.',candidate:true};
+  }
+  function compareSellers(rows){
+    const map=new Map();
+    for(const p of rows){
+      if(p.type==='live'&&!p.comparisonIdentity&&!/마리|쌍/.test(p.name))continue;
+      const id=exactIdentity(p)||comparableTitle(p);
+      if(!id||!comparisonStatus(p).comparable)continue;
+      if(!map.has(id.key))map.set(id.key,{...id,offers:[]});
+      map.get(id.key).offers.push(p);
+    }
+    return [...map.values()].filter(g=>new Set(g.offers.map(p=>p.sellerId)).size>1)
+      .map(g=>({...g,offers:g.offers.slice().sort((a,b)=>Number(!!a.priceCondition)-Number(!!b.priceCondition)||a.price.amount-b.price.amount)}))
+      .sort((a,b)=>Number(!!a.candidate)-Number(!!b.candidate));
+  }
+  function priceWithShipping(p,wanted,now=Date.now()){
+    if(!p.price?.amount||!comparisonStatus(p).comparable||p.priceCondition||p.linkWarning)return null;
+    const f=purchaseFacts(p);
+    const estimate=estimatePurchase(p,wanted||f.count||1,p.shippingPolicy,now);
+    if(estimate.total!=null)return {total:estimate.total,complete:true,shipping:estimate.shipping,subtotal:estimate.subtotal};
+    if(wanted&&!Number.isSafeInteger(estimate.subtotal))return null;
+    const subtotal=estimate.subtotal??p.price.amount;
+    const shipping=knownShipping(p,subtotal,now);
+    if(!shipping||!Number.isSafeInteger(shipping.knownSubtotal))return null;
+    return {total:shipping.knownSubtotal,complete:false,shipping:shipping.shipping,subtotal};
+  }
+  function unpackMarket(payload){
+    if(payload?.format!==1||!Array.isArray(payload.rows))throw Error('상품 목록 형식 오류');
+    const {rows,...base}=payload;
+    const products=rows.map(([id,sellerId,sourceUrl,name,type,subtype,spec,observedAt,amount,image,extra])=>({
+      originalTitle:name,variantId:null,registeredAt:null,shipping:null,cumulativeSales:null,periodSales:null,available:null,
+      stockObservedAt:null,observedCategoryLabels:[],quantityPerPack:null,pairsPerPack:null,...extra,
+      id,sellerId,sourceUrl,name,type,subtype,spec,observedAt,verified:true,price:amount===null?null:{amount,currency:'KRW'},
+      photo:image?{url:image[0],usePermission:'allowed',permissionEvidenceUrl:image[1]||sourceUrl}:{url:null,usePermission:'unknown',permissionEvidenceUrl:null}
+    }));
+    return {...base,products};
+  }
+  function browseRank(p,now){
+    const age=now-Date.parse(p.observedAt);
+    const stale=age>30*DAY?3:age>7*DAY?2:age>DAY?1:0;
+    const known=p.type==='live'&&purchaseFacts(p).count?1:0;
+    return (p.linkWarning?1000:0)+(p.priceCondition?100:0)+(p.available===true?0:14)+stale*10+(usablePhoto(p)?0:4)+(known?0:1);
+  }
+
   function estimatePurchase(p,wanted=1,policy=null,now=Date.now()){
     if(!Number.isSafeInteger(wanted)||wanted<1||wanted>100000)return {reason:'희망 수량은 1~100000 정수로 입력하세요.',total:null};
     const f=purchaseFacts(p);if(!f.count||f.reason&&!f.optionConfirmed||!comparisonStatus(p).comparable)return {reason:f.reason||'묶음 수량 미확인 · 금액 계산 보류',total:null};
@@ -225,7 +291,7 @@
   function sellerDisplay(s){return ({'sonstory.co.kr':'손이야기','sulawesishrimpmart.com':'스테이아쿠아랩 (슬라웨시새우마트)'})[s.id]||s.name;}
   function createSuggestionIndex(products,normalize=canonical){
     const rows=[];for(const p of products){const label=p.name;for(const token of [label,...label.split(/\s+/).slice(0,8)]){const key=normalize(token);if(key.length>1)rows.push({key,label,type:p.type});}}
-    for(const group of aliases)if(products.some(p=>canonical(p.name).includes(canonical(group[0]))))for(const label of group)rows.push({key:canonical(label),label,type:null});
+    for(const group of aliases)if(products.some(p=>normalize(p.name).includes(normalize(group[0]))))for(const label of group)rows.push({key:canonical(label),label,type:null});
     rows.sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
     return (input,type)=>{const key=canonical(input);if(key.length<1)return [];let lo=0,hi=rows.length;while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].key<key)lo=mid+1;else hi=mid;}const out=new Set();for(let i=lo;i<rows.length&&rows[i].key.startsWith(key)&&out.size<8;i++)if(type==='all'||!rows[i].type||rows[i].type===type)out.add(rows[i].label);return [...out];};
   }
@@ -274,7 +340,7 @@
     }
     return {key,label:roleLabels[key],basis:key==='unknown'?'본체·보조 장치 구성 근거 부족':('제품 유형 '+(gearGroups[c?.key]||'미확인')+' · '+c.basis)};
   }
-  function relevance(p,query){const q=canonical(query),t=canonical(p.name),role=productRole(p).key;const part=/호스|고무링|패킹|입수관|출수관|부품|임펠라|임펠러/.test(q);let score=t===q?100:0;if(/여과기|filter/.test(q)&&p.type==='gear')score+=part?(role==='part'?50:0):(role==='body'?50:role==='set'?25:0);return score;}
+  function relevance(p,query){const q=canonical(query),t=canonical(p.name),role=productRole(p).key;const part=/호스|고무링|패킹|입수관|출수관|부품|임펠라|임펠러/.test(q);let score=t===q?100:0;if(p.type==='gear'&&/\d{3}/.test(q)&&!part&&!/보조|서브|세트|패키지/.test(q))score+=/보조|서브/.test(t)?5:role==='part'?-40:role==='body'?80:role==='set'?10:0;if(/여과기|filter/.test(q)&&p.type==='gear')score+=part?(role==='part'?50:0):(role==='body'?50:role==='set'?25:0);return score;}
   function resolveUnitScope(rows,filters){
     if(filters.sort!=="unit")return {filters:{unitScope:""},scopes:[],changed:!!filters.unitScope,needsSelection:false,noComparable:false};
     const scopes=new Map();for(const p of rows){const u=comparisonUnit(p);if(u)scopes.set(u.scope,{label:u.label,unit:u.unit});}
@@ -367,7 +433,7 @@
 
   function validateSelectionFilters(filters) {
     for(const [k,v]of Object.entries(specialDefaults)){if(filters[k]===undefined)continue;if(k==='includeUnknownGuidance')requireValue(typeof filters[k]==='boolean','잘못된 미확인 정보 필터');else if(specialEnums[k])requireValue(specialEnums[k].includes(filters[k]),'잘못된 특화 필터');else requireValue(filters[k]===null||typeof filters[k]==='number'&&Number.isFinite(filters[k])&&filters[k]>0&&filters[k]<=1000000,'잘못된 수치 필터');}
-    requireValue(filters && ['all', 'live', 'gear'].includes(filters.type) && ['low', 'high', 'new', 'sales', 'observed', 'unit', 'relevance', 'delivered'].includes(filters.sort) && [7, 30, 90, 'all'].includes(filters.days) && typeof filters.query === 'string' && (filters.includeUnknownRegistration === undefined || typeof filters.includeUnknownRegistration === 'boolean') && (filters.subtype === undefined || ['all', 'fish', 'shrimp', 'aquatic_plant', 'snail'].includes(filters.subtype)), '잘못된 조회 조건');
+    requireValue(filters && ['all', 'live', 'gear'].includes(filters.type) && ['low', 'high', 'new', 'sales', 'observed', 'unit', 'relevance', 'delivered', 'best', 'freight'].includes(filters.sort) && [7, 30, 90, 'all'].includes(filters.days) && typeof filters.query === 'string' && (filters.includeUnknownRegistration === undefined || typeof filters.includeUnknownRegistration === 'boolean') && (filters.subtype === undefined || ['all', 'fish', 'shrimp', 'aquatic_plant', 'snail'].includes(filters.subtype)), '잘못된 조회 조건');
     requireValue(filters.productRole===undefined||Object.hasOwn(roleLabels,filters.productRole),'잘못된 구성 필터');
     requireValue(filters.comparison===undefined||['priced','all','unpriced'].includes(filters.comparison),'잘못된 가격 비교 범위');
     requireValue(filters.unitScope===undefined||typeof filters.unitScope==='string','잘못된 단가 비교 범위');
@@ -431,7 +497,7 @@
     rows = rows.filter(p => p.registeredAt === null ? includeUnknown : filters.days === 'all' || Date.parse(p.registeredAt) >= start && Date.parse(p.registeredAt) <= end);
     const excludedPrice = rows.filter(p => p.price === null).length;
     if ((filters.sort === 'low' || filters.sort === 'high') && comparison==='priced') rows = rows.filter(p => p.price !== null);
-    const unitState=resolveUnitScope(rows,filters);filters=Object.assign(Object.create(filters),unitState.filters);
+    const unitState=resolveUnitScope(rows,filters);filters=Object.create(filters,{unitScope:{value:unitState.filters.unitScope,enumerable:true}});
     let excludedSales = 0;
     if (filters.sort === 'sales') {
       const matches = p => start === null ? p.cumulativeSales !== null : p.periodSales !== null && Date.parse(p.periodSales.startAt) === start && Date.parse(p.periodSales.endAt) === end;
@@ -439,6 +505,14 @@
       rows = rows.filter(matches).sort((a, b) => start === null ? b.cumulativeSales - a.cumulativeSales : b.periodSales.count - a.periodSales.count);
     } else if (filters.sort === 'new') rows.sort((a, b) => Date.parse(b.registeredAt) - Date.parse(a.registeredAt));
     else if (filters.sort === 'observed') rows.sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt));
+    else if(filters.sort==='best'){
+      const ranks=new Map(rows.map(p=>[p,browseRank(p,now)]));
+      rows.sort((a,b)=>ranks.get(a)-ranks.get(b)||(a.price?.amount??Infinity)-(b.price?.amount??Infinity));
+    }
+    else if(filters.sort==='freight'){
+      const costs=new Map(rows.map(p=>[p,priceWithShipping(p,filters.wantedQty,now)?.total??Infinity]));
+      rows.sort((a,b)=>costs.get(a)-costs.get(b)||(a.price?.amount??Infinity)-(b.price?.amount??Infinity));
+    }
     else if(filters.sort==='delivered'){const total=p=>estimatePurchase(p,filters.wantedQty||purchaseFacts(p).count||1,p.shippingPolicy,now).total;rows=rows.filter(p=>total(p)!==null).sort((a,b)=>total(a)-total(b));}
     else if(filters.sort==='relevance')rows.sort((a,b)=>relevance(b,filters.query)-relevance(a,filters.query)||(a.price?.amount??Infinity)-(b.price?.amount??Infinity));
     else if(filters.sort==='unit')rows=rows.filter(p=>comparisonUnit(p)?.scope===filters.unitScope).sort((a,b)=>comparisonUnit(a).amount-comparisonUnit(b).amount);
@@ -449,10 +523,7 @@
     return { rows, reason: outputReason, unitState, effectiveFilters:{...contextState.changes,unitScope:filters.unitScope}, excludedComparison, excludedRegistration, includedUnknownRegistration, excludedPrice, excludedSales, startAt, endAt };
   }
 
-  function createCatalogQuery(input, options={}) {
-    // Own a private immutable snapshot. Validation is never cached on input.
-    const snapshot=structuredClone(input);
-    validateCatalog(snapshot);
+  function freezer(){
     const seen=new WeakSet();
     function freeze(value){
       if(value&&typeof value==='object'&&!seen.has(value)){
@@ -462,13 +533,46 @@
       }
       return value;
     }
+    return freeze;
+  }
+  function buildIndex(){
+    const index=new Map(), normalization=new Map();
+    const normalize=value=>{if(!normalization.has(value))normalization.set(value,canonical(value));return normalization.get(value);};
+    const add=p=>index.set(p,{search:[p.name,p.originalTitle||'',p.spec].map(normalize),group:livestockGroup(p),gearGroup:gearGroup(p)});
+    return {index,normalize,add};
+  }
+  function createCatalogQuery(input,options={}){
+    // Own a private immutable snapshot. Validation is never cached on input.
+    const snapshot=structuredClone(input), freeze=freezer(), prepared=buildIndex();
+    validateCatalog(snapshot);
     freeze(snapshot);
-    const normalization=new Map();const normalize=value=>{if(!normalization.has(value))normalization.set(value,canonical(value));return normalization.get(value);};
-    const index=new Map(snapshot.products.map(p=>[p,{
-      search:[p.name,p.originalTitle||'',p.spec].map(normalize),
-      group:livestockGroup(p),gearGroup:gearGroup(p)
-    }]));
-    const suggest=createSuggestionIndex(snapshot.products,normalize);
+    snapshot.products.forEach(prepared.add);
+    return indexedQuery(snapshot,options,prepared,freeze);
+  }
+  async function prepareMarket(payload,pause){
+    // Yield between validated batches so typing and the first screen stay responsive.
+    if(payload?.format!==1||!Array.isArray(payload.rows))throw Error('상품 목록 형식 오류');
+    const {rows,...metadata}=payload;
+    const base=structuredClone(metadata),freeze=freezer(),prepared=buildIndex(),ids=new Set();
+    const snapshot={...base,products:[]};
+    validateCatalog(snapshot);
+    for(let offset=0;offset<rows.length;offset+=240){
+      await pause();
+      const chunk=unpackMarket({...base,rows:structuredClone(rows.slice(offset,offset+240))});
+      validateCatalog(chunk);
+      for(const p of chunk.products){
+        requireValue(!ids.has(p.id),'중복된 상품 ID');
+        ids.add(p.id);freeze(p);prepared.add(p);snapshot.products.push(p);
+        if(p.type==='live')purchaseFacts(p);
+      }
+    }
+    freeze(snapshot);
+    await pause();
+    return indexedQuery(snapshot,{},prepared,freeze);
+  }
+  function indexedQuery(snapshot,options,{index,normalize},freeze){
+    let suggestIndex=null;
+    const suggest=(...args)=>(suggestIndex??=createSuggestionIndex(snapshot.products,normalize))(...args);
     const sellers=new Map(snapshot.sellers.map(s=>[s.id,s]));
     const views=new Map();
 
@@ -485,7 +589,7 @@
         includeUnknownRegistration:filters.includeUnknownRegistration
       };
       const now=options.now?options.now():Date.now();
-      const key=JSON.stringify([...Object.values(filters),filters.observedDays&&filters.observedDays!=='all'?Math.floor(now/60000):null]);
+      const key=JSON.stringify([...Object.values(filters),(filters.observedDays&&filters.observedDays!=='all'||['best','delivered','freight'].includes(filters.sort))?Math.floor(now/60000):null]);
       if(views.has(key))return views.get(key);
 
       const candidates=selectionCandidates(snapshot,filters,index);
@@ -539,7 +643,7 @@
   const defaultFilters = Object.freeze({ ...specialDefaults,type: 'live', subtype: 'all', fishGroup: 'all', liveGroup:'all', browseGroup:'all', gearCategory:'all', gearGroup:'all', sort: 'low', days: 'all', query: '', includeUnknownRegistration: true, comparison:'priced', seller:'', minPrice:null, maxPrice:null, observedDays:'all', groupOptions:true,unitScope:'',wantedQty:null,compareAcross:false,productRole:'all' });
   function filtersFromSearch(search = '') {
     const params = new URLSearchParams(search), filters = { ...defaultFilters };
-    for (const [key, allowed] of Object.entries({ type: ['all','live','gear'], subtype: ['all','fish','shrimp','aquatic_plant','snail'], fishGroup: Object.keys(fishGroups), productRole:Object.keys(roleLabels),sort: ['low','high','sales','new','observed','unit','relevance','delivered'] })) if (allowed.includes(params.get(key))) filters[key] = params.get(key);
+    for (const [key, allowed] of Object.entries({ type: ['all','live','gear'], subtype: ['all','fish','shrimp','aquatic_plant','snail'], fishGroup: Object.keys(fishGroups), productRole:Object.keys(roleLabels),sort: ['low','high','sales','new','observed','unit','relevance','delivered','best','freight'] })) if (allowed.includes(params.get(key))) filters[key] = params.get(key);
     for(const [k,v]of Object.entries(specialDefaults)){const raw=params.get(k);if(raw===null)continue;if(k==='includeUnknownGuidance')filters[k]=raw!=='false';else if(specialEnums[k]){if(specialEnums[k].includes(raw))filters[k]=raw;}else if(/^(?:\d+)(?:\.\d+)?$/.test(raw)&&Number(raw)>0&&Number(raw)<=1000000)filters[k]=Number(raw);}
     const days = params.get('days'); if (days === 'all') filters.days = 'all'; else if (['7','30','90'].includes(days)) filters.days = Number(days);
     const group=params.get('liveGroup');if(group&&livestockGroups[filters.subtype]&&Object.hasOwn(livestockGroups[filters.subtype],group))filters.liveGroup=group;
@@ -572,5 +676,5 @@
     for(const [key,value]of Object.entries(filters))if(Object.hasOwn(defaultFilters,key)&&value!==undefined&&value!==null&&value!==defaultFilters[key])params.set(key,String(value));
     const text=params.toString();return text?'?'+text:'';
   }
-  return { offerSpec,guidanceContext,guidanceFields,normalizeContextFilters,watchObservation,advanceWatch,createWatchStore,guidance,careProfile,equipmentFacts,specialDefaults,specialEnums,matchesGuidance,knownShipping,sellerQuality,formatQuantity,roleLabels,productRole,relevance,resolveUnitScope,aliases, canonical, queryTokens, purchaseFacts, comparisonUnit, exactIdentity, compareSellers, estimatePurchase, relativeObservation, sellerDisplay, createSuggestionIndex, createLocalLibrary, comparisonStatus, unitPrice, observationAge, groupOffers, validateCatalog, createCatalogQuery, selectProducts, usablePhoto, httpsUrl, sourceUrl, fishGroup, fishGroups, livestockGroup, livestockClassification, livestockGroups, livestockNavigation, navigationParent, gearNavigation, gearCategories, gearGroups, gearClassification, gearParent, gearGroup, defaultFilters, filtersFromSearch, filtersToSearch, sortAvailability };
+  return { prepareMarket,unpackMarket,priceWithShipping,comparableTitle,offerSpec,guidanceContext,guidanceFields,normalizeContextFilters,watchObservation,advanceWatch,createWatchStore,guidance,careProfile,equipmentFacts,specialDefaults,specialEnums,matchesGuidance,knownShipping,sellerQuality,formatQuantity,roleLabels,productRole,relevance,resolveUnitScope,aliases, canonical, queryTokens, purchaseFacts, comparisonUnit, exactIdentity, compareSellers, estimatePurchase, relativeObservation, sellerDisplay, createSuggestionIndex, createLocalLibrary, comparisonStatus, unitPrice, observationAge, groupOffers, validateCatalog, createCatalogQuery, selectProducts, usablePhoto, httpsUrl, sourceUrl, fishGroup, fishGroups, livestockGroup, livestockClassification, livestockGroups, livestockNavigation, navigationParent, gearNavigation, gearCategories, gearGroups, gearClassification, gearParent, gearGroup, defaultFilters, filtersFromSearch, filtersToSearch, sortAvailability };
 });

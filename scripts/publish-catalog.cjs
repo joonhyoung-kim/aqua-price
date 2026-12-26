@@ -1,5 +1,5 @@
 'use strict';
-// Publish only the four generated data files, without merging preview code.
+// Publish generated data and bounded price observations, without merging preview code.
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -34,6 +34,20 @@ function validateBundle(cwd, baseline, runId) {
   }
 }
 
+function updateObservations(target,before,after){
+  // Only carry points across verified observations of the same seller option.
+  const file=path.join(target,'sources/price-observations.json');
+  const prior=JSON.parse(fs.readFileSync(file,'utf8')), history={};
+  const previous=new Map(before.products.map(p=>[p.id,p]));
+  for(const p of after.products){
+    const old=previous.get(p.id);
+    if(!old||old.sourceUrl!==p.sourceUrl||old.spec!==p.spec||old.name!==p.name||old.sellerId!==p.sellerId)continue;
+    const points=new Map(prior[p.id]||[]);
+    if(old.price?.amount>0&&Date.parse(old.observedAt)<Date.parse(p.observedAt))points.set(old.observedAt,old.price.amount);
+    if(points.size)history[p.id]=Array.from(points).slice(-59);
+  }
+  fs.writeFileSync(file,JSON.stringify(history));
+}
 function publish({ cwd = process.cwd(), mainBase, previewBase, runId, validate = directory => {
   execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['test'], { cwd: directory, stdio: 'inherit', shell: process.platform === 'win32' });
 } } = {}) {
@@ -52,6 +66,11 @@ function publish({ cwd = process.cwd(), mainBase, previewBase, runId, validate =
       const target = path.join(temp, branch);
       git(cwd, 'worktree', 'add', '--detach', target, bases[branch]);
       try {
+        const publishedPaths=[...DATA_PATHS];
+        if(branch==='main'&&fs.existsSync(path.join(target,'sources/price-observations.json'))){
+          updateObservations(target,read(target,DATA_PATHS[0]),read(cwd,DATA_PATHS[0]));
+          publishedPaths.push('sources/price-observations.json');
+        }
         for (const file of DATA_PATHS) fs.copyFileSync(path.join(cwd, file), path.join(target, file));
         // Main has already passed npm test in the workflow. Validate preview's
         // own code against the candidate, without executing it on main.
@@ -60,9 +79,9 @@ function publish({ cwd = process.cwd(), mainBase, previewBase, runId, validate =
         validateBundle(target, bases[branch], runId);
         assert.equal(git(target, 'rev-parse', 'HEAD'), bases[branch], 'Validation must not commit code');
         for (const file of DATA_PATHS) assert.ok(fs.readFileSync(path.join(target, file)).equals(fs.readFileSync(path.join(cwd, file))), 'Validation must not rewrite candidate data');
-        git(target, 'add', '--', ...DATA_PATHS);
+        git(target, 'add', '--', ...publishedPaths);
         const changed = git(target, 'diff', '--cached', '--name-only').split('\n').filter(Boolean);
-        assert.ok(changed.every(file => DATA_PATHS.includes(file)), 'Only generated data can publish');
+        assert.ok(changed.every(file => publishedPaths.includes(file)), 'Only generated data can publish');
         if (changed.length) git(target, 'commit', '-m', 'Refresh verified catalog data' + (runId ? ' (run ' + runId + ')' : ''));
         commits[branch] = git(target, 'rev-parse', 'HEAD');
       } finally {

@@ -1,6 +1,8 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 let filters = AquaCatalog.filtersFromSearch(typeof location === 'object' ? location.search : '');
+const shoppingMode=typeof window!=='undefined'&&document.documentElement?.dataset?.market==='1';
+if(shoppingMode&&!location.search)filters.sort='best';
 let catalog = { schemaVersion: 1, status: 'pending', reason: '검증된 판매처 데이터를 불러오는 중입니다.', asOf: null, sellers: [], products: [] };
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const formatTime = value => value === null ? '미확인' : new Date(value).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }) + ' KST';
@@ -16,7 +18,7 @@ let draftQuery=filters.query;
 // Preserve an explicitly selected sort. A fresh search otherwise uses relevance;
 // browsing with an empty query continues to use the existing price default.
 let searchSortChosen=typeof location==='object'&&/(?:^|[?&])sort=/.test(location.search);
-function sortForSearch(query){return query&&!searchSortChosen&&filters.sort===AquaCatalog.defaultFilters.sort?'relevance':filters.sort;}
+function sortForSearch(query){return query&&(filters.sort==='best'||!searchSortChosen&&filters.sort===AquaCatalog.defaultFilters.sort)?'relevance':filters.sort;}
 let composing=false,compositionEnter=false;
 let lastGridHTML=null,lastTreeHTML=null,historyReady=false,restoringHistory=false;
 function draftStatus(){
@@ -29,6 +31,7 @@ function applyTypedSearch(query){
   const nextType=query?'all':filters.type;
   if(query===filters.query&&nextType===filters.type)return false;
   filters.sort=sortForSearch(query);
+  if(filters.query!==query)filters.compareAcross=false;
   filters.query=query;
   if(query){
     Object.assign(filters,{type:'all',subtype:'all',fishGroup:'all',liveGroup:'all',browseGroup:'all',gearCategory:'all',gearGroup:'all',productRole:'all',...AquaCatalog.specialDefaults});
@@ -228,20 +231,40 @@ $('#shoppingFilters').addEventListener('submit',event=>{
 $('#observedDays').addEventListener('change',()=>{filters.observedDays=$('#observedDays').value==='all'?'all':Number($('#observedDays').value);render();});
 $('#groupOptions').addEventListener('change',()=>{filters.groupOptions=$('#groupOptions').checked;render();});
 $('#clearQuery').addEventListener('click',()=>{filters.query='';draftQuery='';$('#query').value='';render();});
-$('#resetFilters').addEventListener('click',()=>{filters={...AquaCatalog.defaultFilters,type:filters.type,query:filters.query,sort:filters.sort};render();});
+$('#resetFilters').addEventListener('click',()=>{filters={...AquaCatalog.defaultFilters,type:filters.type,query:filters.query,sort:filters.sort==='delivered'?'low':filters.sort};render();});
 $('#searchAllTypes').addEventListener('click',()=>{filters={...AquaCatalog.defaultFilters,type:'all',query:filters.query};render();});
 if(typeof addEventListener==='function')addEventListener('popstate',()=>{restoringHistory=true;filters=AquaCatalog.filtersFromSearch(location.search);draftQuery=filters.query;$('#query').value=draftQuery;$('#includeUnknown').checked=filters.includeUnknownRegistration;expandedBrowse=null;expandedGear=null;render();restoringHistory=false;});
 $('#query').value = draftQuery;
 $('#includeUnknown').checked = filters.includeUnknownRegistration;
 render();
-fetch('catalog.json', { cache: 'no-cache' }).then(response => {
-  if (!response.ok) throw Error('data response ' + response.status);
-  return response.json();
-}).then(value => { catalogQuery=AquaCatalog.createCatalogQuery(value); catalog=catalogQuery.catalog; render(); }).catch(() => {
-  catalogQuery=AquaCatalog.createCatalogQuery({ schemaVersion: 1, status: 'error', reason: '판매처 데이터 파일을 불러오거나 검증하지 못했습니다. 확인되지 않은 상품은 표시하지 않습니다.', asOf: null, sellers: [], products: [] });
+function installCatalog(value,prepared){
+  catalogQuery=prepared||AquaCatalog.createCatalogQuery(value);
   catalog=catalogQuery.catalog;
   render();
-});
+}
+function fetchCatalog(file){
+ return fetch(file,{cache:'no-cache'}).then(response=>{
+   if(!response.ok)throw Error('data response '+response.status);
+   return response.json();
+ });
+}
+function loadStore(){
+  const startWithCards=shoppingMode&&filters.sort==='best'&&!filters.query&&filters.type==='live'&&
+    ![...new URLSearchParams(location.search).keys()].some(k=>k!=='sort');
+  let complete=false;
+  if(startWithCards)fetchCatalog('first.json').then(value=>{
+    if(complete||catalog.status!=='pending'||filters.sort!=='best'||filters.query||filters.type!=='live'||ux5PanelEditing)return;
+    if(value.partial&&value.products.length)installCatalog(value);
+  }).catch(()=>{}); // A failed preview cannot prevent the full index loading.
+  const pause=()=>globalThis.scheduler?.yield?.()||new Promise(done=>setTimeout(done,0));
+  const data=shoppingMode?fetchCatalog('market.json').then(data=>AquaCatalog.prepareMarket(data,pause)):fetchCatalog('catalog.json');
+  return data.then(value=>{complete=true;installCatalog(value,shoppingMode?value:null);}).catch(error=>{
+    complete=true;
+    console.warn('상품 목록을 불러오지 못했습니다.',error.message);
+    installCatalog({schemaVersion:1,status:'error',reason:'판매처 데이터 파일을 불러오거나 검증하지 못했습니다. 확인되지 않은 상품은 표시하지 않습니다.',asOf:null,sellers:[],products:[]});
+  });
+}
+loadStore();
 if (document.modelContext?.registerTool) {
   try { Promise.resolve(document.modelContext.registerTool({
     name: 'set_product_filters', description: '검증된 관찰 상품의 종류·정렬·실제 등록 기간·검색어를 변경합니다. 데이터가 없거나 미확인이면 결과가 비어 있습니다.',

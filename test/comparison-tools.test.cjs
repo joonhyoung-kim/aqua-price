@@ -48,9 +48,9 @@ test('desired quantity rounds packs, separates uncertain shipping, minimum and p
  assert.equal(M.estimatePurchase(product('수량 미확인'),12).subtotal,undefined);
  assert.equal(M.estimatePurchase(p,12,{...policy,minimumOrderPacks:undefined},now).total,null);
 });
-test('local storage is bounded and tolerates denial, malformed JSON and quota; missing favorites stay tracked',()=>{
- for(const storage of [null,{getItem(){throw Error('blocked');}}, {getItem(){return '{broken';},setItem(){throw Error('quota');}}]){const lib=M.createLocalLibrary(storage);lib.search('네온');lib.favorite(template);lib.saveCondition('네온','?query=네온');assert.equal(lib.read().favorites.length,1);assert.equal(lib.read().recent[0],'네온');assert.equal(lib.persistent(),false);}
- let raw;const storage={getItem(){return raw;},setItem(_k,v){raw=v;}};let lib=M.createLocalLibrary(storage);lib.favorite(template);lib.search('test');lib=M.createLocalLibrary(storage);assert.equal(lib.read().favorites[0].id,template.id);assert.equal(lib.read().recent[0],'test');lib.favorite(template);assert.equal(lib.read().favorites.length,0);
+test('local storage is bounded and tolerates denial, malformed JSON and quota; decommissioned favorites stay absent',()=>{
+ for(const storage of [null,{getItem(){throw Error('blocked');}}, {getItem(){return '{broken';},setItem(){throw Error('quota');}}]){const lib=M.createLocalLibrary(storage);lib.search('네온');lib.saveCondition('네온','?query=네온');assert.equal(lib.read().saved[0].label,'네온');assert.equal(lib.read().recent[0],'네온');assert.equal(lib.persistent(),false);}
+ let raw;const storage={getItem(){return raw;},setItem(_k,v){raw=v;}};let lib=M.createLocalLibrary(storage);lib.search('test');lib=M.createLocalLibrary(storage);assert.equal(lib.favorite,undefined);assert.equal(lib.read().recent[0],'test');assert.equal(Object.hasOwn(lib.read(),'favorites'),false);
  for(let i=0;i<20;i++)lib.search('q'+i);assert.equal(lib.read().recent.length,10);
 });
 test('extended URL conditions round trip and reject invalid quantity',()=>{const f={...M.defaultFilters,sort:'unit',unitScope:'live:tetra:마리',wantedQty:12,compareAcross:true};assert.deepEqual(M.filtersFromSearch(M.filtersToSearch(f)),f);assert.equal(M.filtersFromSearch('?wantedQty=-1').wantedQty,null);assert.throws(()=>M.selectProducts(data,{...f,wantedQty:1.5}));});

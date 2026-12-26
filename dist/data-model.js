@@ -351,10 +351,10 @@
     return (input,type)=>{const key=canonical(input);if(key.length<1)return [];let lo=0,hi=rows.length;while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].key<key)lo=mid+1;else hi=mid;}const out=new Set();for(let i=lo;i<rows.length&&rows[i].key.startsWith(key)&&out.size<8;i++)if(type==='all'||!rows[i].type||rows[i].type===type)out.add(rows[i].label);return [...out];};
   }
   function createLocalLibrary(storage){
-    let value={recent:[],favorites:[],saved:[]},persistent=!!storage;
-    try{const raw=storage?.getItem('aqua-library-v1');if(raw){const p=JSON.parse(raw);if(p&&typeof p==='object'){value.recent=Array.isArray(p.recent)?p.recent.filter(s=>typeof s==='string'&&s.length<=200).slice(0,10):[];value.favorites=Array.isArray(p.favorites)?p.favorites.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string').slice(0,100):[];value.saved=Array.isArray(p.saved)?p.saved.filter(x=>x&&typeof x.search==='string'&&x.search.length<3000&&typeof x.label==='string').slice(0,10):[];}}}catch{persistent=false;}
+    let value={recent:[],saved:[]},persistent=!!storage;
+    try{const raw=storage?.getItem('aqua-library-v1');if(raw){const p=JSON.parse(raw);if(p&&typeof p==='object'){value.recent=Array.isArray(p.recent)?p.recent.filter(s=>typeof s==='string'&&s.length<=200).slice(0,10):[];value.saved=Array.isArray(p.saved)?p.saved.filter(x=>x&&typeof x.search==='string'&&x.search.length<3000&&typeof x.label==='string').slice(0,10):[];}}}catch{persistent=false;}
     const save=()=>{try{if(!storage)throw Error();storage.setItem('aqua-library-v1',JSON.stringify(value));}catch{persistent=false;}};
-    return {read:()=>structuredClone(value),persistent:()=>persistent,search(q){if(q.trim()){value.recent=[q.trim(),...value.recent.filter(x=>x!==q.trim())].slice(0,10);save();}},favorite(p){const exists=value.favorites.some(x=>x.id===p.id);value.favorites=exists?value.favorites.filter(x=>x.id!==p.id):[...value.favorites,{id:p.id,name:p.name}].slice(-100);save();},saveCondition(label,search){value.saved=[{label,search},...value.saved.filter(x=>x.search!==search)].slice(0,10);save();},removeCondition(i){value.saved.splice(i,1);save();},clear(){value={recent:[],favorites:[],saved:[]};save();}};
+    return {read:()=>structuredClone(value),persistent:()=>persistent,search(q){if(q.trim()){value.recent=[q.trim(),...value.recent.filter(x=>x!==q.trim())].slice(0,10);save();}},saveCondition(label,search){value.saved=[{label,search},...value.saved.filter(x=>x.search!==search)].slice(0,10);save();},removeCondition(i){value.saved.splice(i,1);save();},clear(){value={recent:[],saved:[]};save();}};
   }
 
   function unitPrice(p){

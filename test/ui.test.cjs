@@ -13,13 +13,13 @@ const escaped = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'
 const decoded = value => value.replace(/&(amp|lt|gt|quot|#39);/g,(_,key)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[key]));
 const source = fs.readFileSync(path.join(__dirname, '../dist/app.js'), 'utf8');
 const uxFixture=require('./fixtures/ux2-catalog.json');
-test('livestock card uses one sibling external link with exact option URL and independent favorite',async()=>{
+test('livestock card uses one sibling external link with exact option URL without a favorite action',async()=>{
  const rows=actual.products.filter(p=>p.type==='live'&&p.name==='화이트 구피'&&p.variantId);
  const app=await setup({...actual,products:rows},false,'?query=화이트+구피',true,true),html=app.nodes.grid.innerHTML;
  assert.equal((html.match(/class="card-product-link"/g)||[]).length,rows.length);
  for(const p of rows)assert(html.includes('class="card-product-link" href="'+escaped(p.sourceUrl)+'" target="_blank" rel="noopener noreferrer"'));
  assert.doesNotMatch(html,/<a class="card-product-link"[^>]*>[^<]*<(?:button|a)/);
- assert.equal((html.match(/data-favorite=/g)||[]).length,rows.length);
+ assert.doesNotMatch(html,/data-favorite|[♥♡]/);
  const css=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
  assert.match(css,/#grid>\.live-card \.unit-price,#grid>\.live-card \.offer-actions>\.source\{display:none\}/);
  assert.match(css,/card-product-link:focus-visible/);
@@ -49,7 +49,7 @@ test('livestock cards show compact purchase information while retaining prices a
   assert.doesNotMatch(html,/class="(?:shipping|observed|stock-unknown|offer-details)"|상품 상세·확인 정보|총 \d+마리|옵션·수량 미확인/);
  }
  const fish=await setup(uxFixture,false,'?type=live&query=체리바브',true,true);
- assert.match(fish.nodes.grid.innerHTML,/마리당/);assert.match(fish.nodes.grid.innerHTML,/data-favorite/);
+ assert.match(fish.nodes.grid.innerHTML,/마리당/);assert.doesNotMatch(fish.nodes.grid.innerHTML,/data-favorite|[♥♡]/);
  const gear=await setup(actual,false,'?type=gear',true,true);
  assert.match(gear.nodes.grid.innerHTML,/class="card-shipping/);assert.match(gear.nodes.grid.innerHTML,/상품 상세·확인 정보/);assert.doesNotMatch(gear.nodes.grid.innerHTML,/live-offer/);
 });
@@ -63,8 +63,8 @@ test('enhanced UI keeps drafts and IME separate, restores saved conditions and n
  n.saveCondition.listeners.click();assert.match(n.savedConditions.innerHTML,/체리바브/);
  n.wantedQty.value='12';n.wantedQty.listeners.change();n.shoppingFilters.listeners.submit({preventDefault(){}});assert.match(n.grid.innerHTML,/실제/);assert.match(n.grid.innerHTML,/배송 포함 합계 미확인/);
  n.wantedQty.value='-1';n.wantedQty.listeners.change();assert.match(n.quantityError.textContent,/1~100000/);
- const p=uxFixture.products.find(p=>p.name==='체리바브 5마리');n.grid.listeners.click({target:{closest:s=>s==='[data-favorite]'?{dataset:{favorite:p.id}}:null}});assert.match(n.favorites.innerHTML,/체리바브/);assert.equal(app.fetchCount(),1);
- const without=structuredClone(uxFixture);without.products=without.products.filter(x=>x.id!==p.id);const absent=await setup(without,false,'?query=체리바브',true,true,storage);assert(!absent.nodes.grid.innerHTML.includes('data-offer-id="'+p.id+'"'));assert.match(absent.nodes.favorites.innerHTML,/재입고 확인 대기/);
+ const p=uxFixture.products.find(p=>p.name==='체리바브 5마리');assert.doesNotMatch(n.grid.innerHTML,/data-favorite|[♥♡]/);assert.equal(app.fetchCount(),1);
+ const without=structuredClone(uxFixture);without.products=without.products.filter(x=>x.id!==p.id);const absent=await setup(without,false,'?query=체리바브',true,true,storage);assert(!absent.nodes.grid.innerHTML.includes('data-offer-id="'+p.id+'"'));assert.match(absent.nodes.savedConditions.innerHTML,/체리바브/);
 });
 test('autocomplete applies the chosen suggestion in one action and Escape cancels',async()=>{
  const app=await setup(uxFixture,false,'?query=네온',true,true),n=app.nodes,before=n.grid.innerHTML;
@@ -152,7 +152,7 @@ test('card shipping total is printed only with complete quantity and fee evidenc
 async function setup(data = actual, fail = false, search = '?type=gear&subtype=aquatic_plant', grouped = false, enhanced = false, localStorage) {
   if(!grouped)search+=(search?'&':'?')+'groupOptions=false';
   const element = (dataset = {}) => ({ dataset, value: '', checked: false, textContent: '', innerHTML: '', listeners: {}, attributes: {}, classList: { toggle() {} }, check: { textContent: '' }, setAttribute(k, v) { this.attributes[k] = String(v); }, addEventListener(e, cb) { const prior=this.listeners[e];this.listeners[e]=event=>{prior?.(event);cb(event);}; }, click() { this.listeners.click?.(); }, querySelector() { return this.check; } });
-  const nodes = Object.fromEntries(['unitScope','unitControls','wantedQty','quantityError','compareAcross','quickRecent','activeFilters','recentSearches','favorites','savedConditions','storageStatus','personalLibrary','saveCondition','clearLibrary','sellerComparisons','searchStarters','searchSuggestions','draftStatus','comparison','observedDays','minPrice','maxPrice','groupOptions','seller','advancedMetrics','emptyActions','shoppingFilters','filterError','clearQuery','resetFilters','searchAllTypes','recoveryStatus','grid', 'resultTitle', 'resultNote', 'dataStatus', 'hint', 'sellerLinks', 'catalogScope', 'coverageNotice', 'paginationStatus', 'moreResults', 'sort', 'period', 'query', 'search', 'includeUnknown', 'livestockFilters', 'fishFilters', 'sortStatus', 'groupTree', 'groupPath'].map(id => [id, element()]));
+  const nodes = Object.fromEntries(['unitScope','unitControls','wantedQty','quantityError','compareAcross','quickRecent','activeFilters','recentSearches','savedConditions','storageStatus','saveCondition','clearLibrary','sellerComparisons','searchStarters','searchSuggestions','draftStatus','comparison','observedDays','minPrice','maxPrice','groupOptions','seller','advancedMetrics','emptyActions','shoppingFilters','filterError','clearQuery','resetFilters','searchAllTypes','recoveryStatus','grid', 'resultTitle', 'resultNote', 'dataStatus', 'hint', 'sellerLinks', 'catalogScope', 'coverageNotice', 'paginationStatus', 'moreResults', 'sort', 'period', 'query', 'search', 'includeUnknown', 'livestockFilters', 'fishFilters', 'sortStatus', 'groupTree', 'groupPath'].map(id => [id, element()]));
   nodes.sort.value = 'low'; nodes.period.value = 'all'; nodes.includeUnknown.checked = true;
   const sortOptions = Object.fromEntries(['low','high','sales','new','observed'].map(value=>[value,element()]));
   nodes.sort.querySelector = selector => sortOptions[selector.match(/value="([^"]+)"/)[1]];

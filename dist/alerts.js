@@ -92,9 +92,9 @@
      if(events.length){
        render(false);
        const p=document.createElement('p');p.id='alertNotice';p.setAttribute('role','status');
-       p.textContent='새 알림 '+events.length+'건 · '+(items().find(w=>w.id===events[0].id)?.name||'관심상품');
+       p.textContent='새 알림 '+events.length+'건 · '+(items().find(w=>w.id===events[0].id)?.name||'알림 설정 상품');
        document.getElementById('alertNotice')?.remove();
-       document.getElementById('marketNote').before(p);
+       document.querySelector('.results-head').before(p);
        setTimeout(()=>p.remove(),15000);
      }
    }catch{check.textContent='새 가격을 확인할 수 없습니다. 기존 알림은 유지합니다. 다시 시도하세요.';}

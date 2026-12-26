@@ -6,6 +6,7 @@ const routes = {
   '/app.webmanifest':['app.webmanifest','application/manifest+json'],
   '/aqua-192.png':['aqua-192.png','image/png'],
   '/aqua-512.png':['aqua-512.png','image/png'],
+  '/reef.svg':['reef.svg','image/svg+xml'],
   '/market.css':['market.css','text/css; charset=utf-8'],
   ...Object.fromEntries(['first.json','signals.json','search-0.json','search-1.json','search-2.json','search-3.json','market.json','trends.json','robots.txt','sitemap.xml'].map(f=>['/'+f,[f,f.endsWith('json')?'application/json':f.endsWith('xml')?'application/xml':'text/plain']])) ,
   '/': ['index.html', 'text/html; charset=utf-8'],

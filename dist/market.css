@@ -115,3 +115,28 @@ main:has(#grid[aria-busy=true]) #marketNote[hidden]{display:block!important;visi
  main:has(#grid[aria-busy=true]) #marketNote[hidden],#marketNote:not([hidden]){min-height:34px;margin-block:2px}
  .results-head #resultTitle{min-height:35px;display:flex;align-items:center}
 }
+
+.quote{display:grid;gap:9px;font-size:13px;color:#365650}
+.quote label{display:grid;gap:3px}.quote details{border:0;padding:0;background:transparent}.quote summary{color:#006357;font-weight:700;padding:5px 0;cursor:pointer}
+.quote details label{margin:6px 0}.quote .no-extra{font-size:12px;line-height:1.4;padding:5px}
+.quote-base{font-size:12px}.my-total.priced{font-weight:800;color:#006357;font-size:16px}
+.side-scroll:has(.quote) th{z-index:1}.side-scroll:has(.quote) td{min-width:143px}
+@media(max-width:480px){.side-scroll:has(.quote) td{min-width:119px}.quote .cost-input{font-size:16px;width:100%}}
+
+.model-shortcut button{width:100%;border:1px solid #98ccc0;background:#e9f8f2;color:#075548;border-radius:9px;min-height:39px;font-weight:750;margin-top:6px;cursor:pointer}
+.model-shortcut button:hover{background:#cfefe4}
+.side-scroll:has(.quote) td{max-width:245px}
+#shopHeading{overflow-wrap:anywhere;font-size:clamp(16px,2vw,21px)}
+
+.alert-tools{display:flex;gap:9px 12px;align-items:center;flex-wrap:wrap;background:#edf7f3;border-radius:13px;padding:14px;margin:12px 0;font-size:14px;color:#234f47}
+.alert-tools div{flex:1 0 min(245px,100%)}.alert-tools p{margin:2px 0;line-height:1.55;color:#34584f}
+.alert-tools button{color:#055548;font-weight:700;border:1px solid #80b8aa;border-radius:9px;background:white;min-height:42px;padding:8px 12px;cursor:pointer}
+.alert-tools [data-alert-toggle]{color:white;background:#086356;border-color:#086356}
+.alert-tools p:empty{display:none}
+#alertNotice{padding:11px 14px;background:#e3f8d8;color:#164e41;border-radius:10px;overflow-wrap:anywhere}
+
+.quote-result{font-weight:800;color:#02624f}.quote-policy{font-size:12px;color:#09604e}.quote-policy:empty,.quote-result:empty{display:none}
+#shopClose{white-space:nowrap;flex-shrink:0}
+#shopDialog .alert-tools button[data-alert-toggle]{background:#086356;color:#fff}
+#shopDialog .alert-tools button[data-alert-toggle]:hover{background:#05483f}
+#shopDialog .alert-tools p{word-break:keep-all;overflow-wrap:anywhere}

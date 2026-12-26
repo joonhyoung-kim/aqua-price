@@ -243,8 +243,8 @@ function installCatalog(value,prepared){
   catalog=catalogQuery.catalog;
   render();
 }
-function fetchCatalog(file){
- return fetch(file,{cache:'no-cache'}).then(response=>{
+function fetchCatalog(file,priority='auto'){
+ return fetch(file,{cache:'no-cache',priority}).then(response=>{
    if(!response.ok)throw Error('data response '+response.status);
    return response.json();
  });
@@ -258,7 +258,10 @@ function loadStore(){
     if(value.partial&&value.products.length)installCatalog(value);
   }).catch(()=>{}); // A failed preview cannot prevent the full index loading.
   const pause=()=>globalThis.scheduler?.yield?.()||new Promise(done=>setTimeout(done,0));
-  const data=shoppingMode?fetchCatalog('market.json').then(data=>AquaCatalog.prepareMarket(data,pause)):fetchCatalog('catalog.json');
+  const loadSearch=()=>Promise.all([0,1,2,3].map(i=>fetchCatalog('search-'+i+'.json','high')))
+    .then(parts=>AquaCatalog.joinSearchParts(parts)).then(data=>AquaCatalog.prepareMarket(data,pause))
+    .catch(()=>fetchCatalog('market.json').then(data=>AquaCatalog.prepareMarket(data,pause)));
+  const data=shoppingMode?loadSearch():fetchCatalog('catalog.json');
   return data.then(value=>{complete=true;installCatalog(value,shoppingMode?value:null);}).catch(error=>{
     complete=true;
     console.warn('상품 목록을 불러오지 못했습니다.',error.message);

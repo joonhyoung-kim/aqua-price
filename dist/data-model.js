@@ -23,7 +23,19 @@
     requireValue(catalog.status !== 'ready' || validDate(catalog.asOf), '준비된 데이터의 기준 시각 필요');
     requireValue(Array.isArray(catalog.sellers) && Array.isArray(catalog.products), '판매처·상품 목록 필요');
     requireValue(catalog.status === 'ready' || catalog.products.length === 0, '미검증 상태에 상품을 표시할 수 없음');
-    const sellers = new Set();
+    const sellers = new Set(),hosts=new Map();
+    function checkedHost(value){
+      if(typeof value!=='string')return null;
+      if(!hosts.has(value)){
+        let host=null;
+        try{
+          const u=new URL(value),name=u.hostname.replace(/^www\./,'');
+          if(!u.username&&!u.password&&(u.protocol==='https:'||u.protocol==='http:'&&['greenfish.co.kr','aquapet.co.kr'].includes(name)))host=name;
+        }catch{}
+        hosts.set(value,host);
+      }
+      return hosts.get(value);
+    }
     for (const seller of catalog.sellers) {
       requireValue(seller && typeof seller.id === 'string' && seller.id && !sellers.has(seller.id), '판매처 ID 오류');
       requireValue(typeof seller.name === 'string' && seller.name.trim() && sourceUrl(seller.officialUrl), '판매처 이름·공식 링크 필요');
@@ -33,7 +45,7 @@
     for (const product of catalog.products) {
       requireValue(product && typeof product.id === 'string' && product.id && !ids.has(product.id), '상품 ID 오류');
       ids.add(product.id);
-      requireValue(product.verified === true && sellers.has(product.sellerId) && sourceUrl(product.sourceUrl), '검증된 판매처·출처 필요');
+      requireValue(product.verified === true && sellers.has(product.sellerId) && checkedHost(product.sourceUrl), '검증된 판매처·출처 필요');
       requireValue(typeof product.name === 'string' && product.name.trim() && typeof product.spec === 'string', '상품 이름·규격 오류');
       requireValue(['live', 'gear'].includes(product.type), '상품 종류 오류');
       requireValue(validDate(product.observedAt) && Date.parse(product.observedAt) <= Date.parse(catalog.asOf), '관찰 시각 오류');
@@ -45,11 +57,13 @@
       requireValue(product.originalTitle === undefined || typeof product.originalTitle === 'string', '원래 상품명 오류');
       requireValue(product.periodSales === null || (product.periodSales && Number.isSafeInteger(product.periodSales.count) && product.periodSales.count >= 0 && validDate(product.periodSales.startAt) && validDate(product.periodSales.endAt) && Date.parse(product.periodSales.startAt) < Date.parse(product.periodSales.endAt) && Date.parse(product.periodSales.endAt) <= Date.parse(product.observedAt)), '기간 판매량 오류');
       const photo = product.photo;
-      requireValue(product.observedCategoryLabels===undefined||Array.isArray(product.observedCategoryLabels)&&product.observedCategoryLabels.every(e=>e&&typeof e.label==='string'&&(e.ancestorLabels===undefined||Array.isArray(e.ancestorLabels)&&e.ancestorLabels.every(label=>typeof label==='string'))&&sourceUrl(e.url)&&sourceUrl(e.evidencePage)&&new URL(e.url).hostname.replace(/^www\./,'')===new URL(product.sourceUrl).hostname.replace(/^www\./,'')&&new URL(e.evidencePage).hostname.replace(/^www\./,'')===new URL(product.sourceUrl).hostname.replace(/^www\./,'')&&(e.observedAt===null||validDate(e.observedAt))), '판매처 카테고리 근거 오류');
+      requireValue(product.observedCategoryLabels===undefined||Array.isArray(product.observedCategoryLabels)&&product.observedCategoryLabels.every(e=>e&&typeof e.label==='string'&&(e.ancestorLabels===undefined||Array.isArray(e.ancestorLabels)&&e.ancestorLabels.every(label=>typeof label==='string'))&&checkedHost(e.url)&&checkedHost(e.url)===checkedHost(product.sourceUrl)&&checkedHost(e.evidencePage)===checkedHost(product.sourceUrl)&&(e.observedAt===null||validDate(e.observedAt))), '판매처 카테고리 근거 오류');
       requireValue(photo && ['allowed', 'not_allowed', 'unknown'].includes(photo.usePermission), '사진 사용 가능 여부 필요');
-      requireValue(photo.url === null || httpsUrl(photo.url), '사진 URL 오류');
-      requireValue(photo.permissionEvidenceUrl === null || sourceUrl(photo.permissionEvidenceUrl), '사진 사용 근거 URL 오류');
-      requireValue(photo.usePermission !== 'allowed' || (httpsUrl(photo.url) && sourceUrl(photo.permissionEvidenceUrl)), '사진 사용 허용 근거 필요');
+      const validPhoto=photo.url!==null&&httpsUrl(photo.url);
+      const validProof=photo.permissionEvidenceUrl!==null&&checkedHost(photo.permissionEvidenceUrl);
+      requireValue(photo.url === null || validPhoto, '사진 URL 오류');
+      requireValue(photo.permissionEvidenceUrl === null || validProof, '사진 사용 근거 URL 오류');
+      requireValue(photo.usePermission !== 'allowed' || (validPhoto && validProof), '사진 사용 허용 근거 필요');
     }
     return catalog;
   }
@@ -191,8 +205,35 @@
     return null;
   }
   function subtypeLabel(type){return {fish:'물고기',shrimp:'새우',snail:'달팽이'}[type]||type;}
+  // Require the full reviewed designation. A shared model substring, wattage,
+  // or unreviewed modifier is insufficient to match accessories and bundles.
+  const modelNames=new Set((
+    '칸후피쉬렛클린업집똥기3단ya8463 칸후미니스팟걸이식조명sl012wusb타입 칸후피쉬렛클린업집똥기2단ya8462 칸후피쉬렛클린업집똥기1단ya8461 '+
+    '리글라스외부여과기tj1550d 리글라스외부여과기tj1250d 리글라스외부여과기tj1150d 리글라스외부여과기tj850d '+
+    'up유피걸이식여과기연결형저면여과기d6123m up유피걸이식여과기연결형저면여과기d612m up유피걸이식여과기연결형저면여과기d612s '+
+    '칸후미니걸이식여과기mb400dc 아마존내부여과기hj011 시루바걸이식여과기pf360 필그린외부여과기ef1300 필그린외부여과기ef500 필그린외부여과기ef700 '+
+    '그린월드슬림걸이식여과기skt02 그린월드슬림걸이식여과기mkt03 그린월드슬림걸이식여과기lkt04 리콤걸이식여과기리필필터2개입sh10 '+
+    '리글라스측면여과기3wwp1105f 리글라스측면여과기5wwp1108f 도핀섬프형측면여과기fc601 칸후피쉬렛고성능2단단지여과기chsyj001 '+
+    '아마존걸이식여과기5whbl501 아마존스펀지여과기sf2820 아마존거북이저수위저수면여과기amzxn400 아마존거북이저수위저수면여과기amzxn600 '+
+    '그로비타스펀지여과기gsf104 그로비타외부여과기x2000 칸후pd02수중펌프에어호스1m내경8외경11mm 필그린걸이식여과기3.5wat301f '+
+    '아마존수퍼미니걸이식여과기2wkd5000 아마존미니외부여과기hw603b 칸후고성능측면여과기ya8008fd2단8w 칸후고성능측면여과기ya8008fd1단8w '+
+    '페리하오토매틱외부여과기eh1500uuv램프,자동펌핑 페리하오토매틱외부여과기eh1500자동펌핑 페리하오토매틱외부여과기eh1200uuv램프,자동펌핑 '+
+    '유피코리아대만슬림걸이식여과기s4.5wg059s 아마존측면여과기3wjp012f up유피스펀지여과기대형d703 up유피스펀지여과기라운드형d702 '+
+    '에하임외부여과기뉴클래식2215 에하임아쿠아컴팩트402004걸이식외부여과기 히카리바이브라바이트73g apico2부스터473ml액체형이산화탄소'
+  ).split(' '));
+  function reviewedModel(p){
+    if(p.type!=='gear'||p.variantId||p.priceCondition||p.comparisonIdentity||
+       !/^(?:판매단위\/옵션:\s*)?(?:기본|미확인|단품)?$/.test(p.spec||''))return null;
+    const keyOf=s=>s.normalize('NFKC').toLowerCase().replace(/^\s*\[특가\]/,'').replace(/[\s()[\]\-]/g,'')
+      .replace(/^필그린(ef(?:500|700|1300))외부여과기$/,'필그린외부여과기$1');
+    const key=keyOf(p.name);
+    if(!modelNames.has(key)||p.originalTitle&&keyOf(p.originalTitle)!==key)return null;
+    return {key:'model:'+key,modelOnly:true,label:p.name.replace(/^\s*\[특가\]\s*/,''),basis:'판매처 원문의 브랜드와 모델·표기 규격을 대조했습니다. 동봉품과 선택 옵션은 별도로 확인하세요.'};
+  }
   function exactIdentity(p){
     if(p.type==='live'&&!p.comparisonIdentity)return null;
+    const reviewed=reviewedModel(p);
+    if(reviewed)return reviewed;
     const f=purchaseFacts(p),text=canonical(p.name+' '+p.spec);
     // Narrow reviewed family: exclude filters, sets, spare parts and Pro Plus.
     if(p.type==='gear'&&/에하임/.test(text)&&/섭스트라트프로/.test(text)&&!(/플러스|plus|세트|포함|외부|부품|교체|본체|221\d|\+/.test(text))&&f.volume?.dimension==='volume')return {key:'eheim:substrat-pro:'+f.volume.amount+':single-media',label:'에하임 섭스트라트 프로 '+f.volume.amount/1000+'L · 여과재 단품',basis:'확인된 브랜드·제품군·내용량·단품 구성'};
@@ -240,6 +281,20 @@
       .map(g=>({...g,offers:g.offers.slice().sort((a,b)=>Number(!!a.priceCondition)-Number(!!b.priceCondition)||a.price.amount-b.price.amount)}))
       .sort((a,b)=>Number(!!a.candidate)-Number(!!b.candidate));
   }
+  // A user quote compares separate orders. Unknown charges never default to zero.
+  function orderQuote(p,packs,fees={},now=Date.now()){
+    if(!comparisonStatus(p).comparable||!Number.isSafeInteger(packs)||packs<1||packs>100000||packs<(p.minimumOrderPacks??1))return null;
+    const subtotal=packs*p.price.amount;
+    if(!Number.isSafeInteger(subtotal))return null;
+    const policy=!p.linkWarning&&!p.priceCondition?knownShipping(p,subtotal,now):null;
+    const shipping=fees.shipping===undefined?policy?.shipping:fees.shipping;
+    const parts=[shipping,fees.packaging,fees.regional];
+    const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<=999999999;
+    const combined=fees.combined;
+    const extra=combined!==undefined?(valid(combined)?combined:null):parts.every(valid)?parts.reduce((s,n)=>s+n,0):null;
+    const total=extra!==null&&Number.isSafeInteger(subtotal+extra)?subtotal+extra:null;
+    return {packs,subtotal,shipping:valid(shipping)?shipping:null,total,extra};
+  }
   function priceWithShipping(p,wanted,now=Date.now()){
     if(!p.price?.amount||!comparisonStatus(p).comparable||p.priceCondition||p.linkWarning)return null;
     const f=purchaseFacts(p);
@@ -266,7 +321,7 @@
     const age=now-Date.parse(p.observedAt);
     const stale=age>30*DAY?3:age>7*DAY?2:age>DAY?1:0;
     const known=p.type==='live'&&purchaseFacts(p).count?1:0;
-    return (p.linkWarning?1000:0)+(p.priceCondition?100:0)+(p.available===true?0:14)+stale*10+(usablePhoto(p)?0:4)+(known?0:1);
+    return (p.linkWarning?1000:0)+(p.priceCondition?100:0)+(p.priceEvidence&&now-Date.parse(p.detailObservedAt)>DAY?(now-Date.parse(p.detailObservedAt)>7*DAY?12:10):0)+(p.available===true?0:14)+stale*10+(usablePhoto(p)?0:4)+(known?0:1);
   }
 
   function estimatePurchase(p,wanted=1,policy=null,now=Date.now()){
@@ -394,14 +449,21 @@
     if(out)return {id,stock:false,stockAt:out.originalObservedAt,price:null,priceAt:null};
     if(!p)return {id,stock:null,price:null};
     const stockAt=p.stockObservedAt;const fresh=validDate(stockAt)&&Date.parse(stockAt)<=now&&now-Date.parse(stockAt)<=7*DAY;
-    return {id,stock:fresh&&typeof p.available==='boolean'?p.available:null,stockAt:fresh?stockAt:null,price:comparisonStatus(p).comparable&&!observationAge(p,now).stale?p.price.amount:null,priceAt:p.observedAt};
+    return {id,stock:fresh&&typeof p.available==='boolean'?p.available:null,stockAt:fresh?stockAt:null,price:comparisonStatus(p).comparable&&!p.linkWarning&&!p.priceCondition&&observationAge(p,now).days!==null&&!observationAge(p,now).stale?p.price.amount:null,priceAt:p.observedAt};
+  }
+  function readSignal(id,data,now=Date.now()){
+    const row=data?.version===1&&data.offers&&Object.hasOwn(data.offers,id)?data.offers[id]:null;
+    const fresh=at=>validDate(at)&&Date.parse(at)<=now&&now-Date.parse(at)<=7*DAY;
+    if(!Array.isArray(row)||row.length!==4)return {id,stock:null,price:null};
+    return {id,price:fresh(row[1])&&Number.isSafeInteger(row[0])&&row[0]>0&&row[2]!==false?row[0]:null,
+      priceAt:fresh(row[1])?row[1]:null,stock:fresh(row[3])&&typeof row[2]==='boolean'?row[2]:null,stockAt:fresh(row[3])?row[3]:null};
   }
   function advanceWatch(w,observation){
     const next=structuredClone(w),events=[];if(!w.enabled||w.id!==observation.id)return {watch:next,events};
     const old=w.last||{},o=observation;
     const newer=(a,b)=>validDate(a)&&(!validDate(b)||Date.parse(a)>Date.parse(b));
     if(w.restock&&old.stock===false&&o.stock===true&&newer(o.stockAt,old.stockAt))events.push({kind:'restock',id:w.id,at:o.stockAt});
-    if(Number.isSafeInteger(w.targetPrice)&&w.targetPrice>=0&&Number.isFinite(old.price)&&old.price>w.targetPrice&&Number.isFinite(o.price)&&o.price<=w.targetPrice&&newer(o.priceAt,old.priceAt))events.push({kind:'target_price',id:w.id,at:o.priceAt,price:o.price});
+    if(Number.isSafeInteger(w.targetPrice)&&w.targetPrice>=0&&(Number.isFinite(old.price)?old.price>w.targetPrice:validDate(w.waitingSince)&&newer(o.priceAt,w.waitingSince))&&Number.isFinite(o.price)&&o.price<=w.targetPrice&&newer(o.priceAt,old.priceAt))events.push({kind:'target_price',id:w.id,at:o.priceAt,price:o.price});
     next.last={...old};if(o.stock!==null&&o.stock!==undefined&&newer(o.stockAt,old.stockAt)){next.last.stock=o.stock;next.last.stockAt=o.stockAt;}if(o.price!==null&&o.price!==undefined&&newer(o.priceAt,old.priceAt)){next.last.price=o.price;next.last.priceAt=o.priceAt;}
     return {watch:next,events};
   }
@@ -409,7 +471,18 @@
     let state={watches:[],events:[],reports:[]},persistent=!!storage;
     try{const raw=storage?.getItem('aqua-observations-v1');if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.watches)&&Array.isArray(p.events)&&Array.isArray(p.reports))state={watches:p.watches.filter(w=>typeof w?.id==='string'&&typeof w.enabled==='boolean'&&(w.targetPrice===null||Number.isSafeInteger(w.targetPrice)&&w.targetPrice>=0)).slice(0,100),events:p.events.filter(e=>typeof e?.id==='string'&&['restock','target_price'].includes(e.kind)).slice(-100),reports:p.reports.filter(r=>typeof r?.id==='string'&&['price','stock','identity','link'].includes(r.kind)&&['draft','exported'].includes(r.status)).slice(-100)};}}catch{persistent=false;}
     const save=()=>{try{storage?.setItem('aqua-observations-v1',JSON.stringify(state));}catch{persistent=false;}};
-    return {read:()=>structuredClone(state),persistent:()=>persistent,set(w){if(typeof w.id!=='string'||w.targetPrice!==null&&(!Number.isSafeInteger(w.targetPrice)||w.targetPrice<0))throw Error('잘못된 목표 가격');state.watches=state.watches.filter(x=>x.id!==w.id);state.watches.push(structuredClone(w));state.watches=state.watches.slice(-100);save();},remove(id){state.watches=state.watches.filter(x=>x.id!==id);save();},observe(catalog){state.watches=state.watches.map(w=>{const a=advanceWatch(w,watchObservation(catalog,w.id));for(const e of a.events)if(!state.events.some(x=>x.id===e.id&&x.kind===e.kind&&x.at===e.at))state.events.push(e);return a.watch;});state.events=state.events.slice(-100);save();},report(p,kind){if(!['price','stock','identity','link'].includes(kind))throw Error('잘못된 신고 유형');if(!state.reports.some(r=>r.id===p.id&&r.kind===kind&&r.status==='draft'))state.reports.push({id:p.id,name:p.name,url:p.sourceUrl,kind,status:'draft',createdAt:new Date().toISOString(),observedAt:p.observedAt});state.reports=state.reports.slice(-100);save();},exportReports(){state.reports=state.reports.map(r=>({...r,status:'exported'}));save();return JSON.stringify({schemaVersion:1,delivery:'not_submitted',reports:state.reports},null,2);},clearEvents(){state.events=[];save();}};
+    const record=lookup=>{
+      const created=[];
+      state.watches=state.watches.map(w=>{
+        const a=advanceWatch(w,lookup(w.id));
+        for(const e of a.events)if(!state.events.some(x=>x.id===e.id&&x.kind===e.kind&&x.at===e.at)){
+          state.events.push(e);created.push(e);
+        }
+        return a.watch;
+      });
+      state.events=state.events.slice(-100);save();return created;
+    };
+    return {reload(){if(persistent)state=createWatchStore(storage).read();},read:()=>structuredClone(state),persistent:()=>persistent,set(w){if(typeof w.id!=='string'||w.targetPrice!==null&&(!Number.isSafeInteger(w.targetPrice)||w.targetPrice<0))throw Error('잘못된 목표 가격');state.watches=state.watches.filter(x=>x.id!==w.id);state.watches.push(structuredClone({...w,...(w.targetPrice!=null&&w.last?.price==null?{waitingSince:new Date().toISOString()}:{})}));state.watches=state.watches.slice(-100);save();},remove(id){state.watches=state.watches.filter(x=>x.id!==id);save();},observe(catalog){return record(id=>watchObservation(catalog,id));},observeSignals(data){return record(id=>readSignal(id,data));},report(p,kind){if(!['price','stock','identity','link'].includes(kind))throw Error('잘못된 신고 유형');if(!state.reports.some(r=>r.id===p.id&&r.kind===kind&&r.status==='draft'))state.reports.push({id:p.id,name:p.name,url:p.sourceUrl,kind,status:'draft',createdAt:new Date().toISOString(),observedAt:p.observedAt});state.reports=state.reports.slice(-100);save();},exportReports(){state.reports=state.reports.map(r=>({...r,status:'exported'}));save();return JSON.stringify({schemaVersion:1,delivery:'not_submitted',reports:state.reports},null,2);},clearEvents(){state.events=[];save();}};
   }
 
 
@@ -538,7 +611,7 @@
   function buildIndex(){
     const index=new Map(), normalization=new Map();
     const normalize=value=>{if(!normalization.has(value))normalization.set(value,canonical(value));return normalization.get(value);};
-    const add=p=>index.set(p,{search:[p.name,p.originalTitle||'',p.spec].map(normalize),group:livestockGroup(p),gearGroup:gearGroup(p)});
+    const add=p=>index.set(p,{search:[p.name,p.originalTitle||'',p.spec].map(normalize),group:p.type==='live'?livestockGroup(p):null,gearGroup:p.type==='gear'?gearGroup(p):null});
     return {index,normalize,add};
   }
   function createCatalogQuery(input,options={}){
@@ -548,6 +621,27 @@
     freeze(snapshot);
     snapshot.products.forEach(prepared.add);
     return indexedQuery(snapshot,options,prepared,freeze);
+  }
+  function joinSearchParts(parts){
+    requireValue(parts.length===4&&parts[0]?.release&&parts[0].base?.format===1,'검색 목록 형식 오류');
+    const rows=[];
+    for(const [i,part] of parts.entries()){
+      requireValue(part.index===i&&part.release===parts[0].release&&part.count===parts[0].count&&Array.isArray(part.rows),'검색 목록 버전 불일치');
+      for(const row of part.rows){
+        const extra={...row[10]};
+        if(extra.stockObservedAt===1)extra.stockObservedAt=row[7];
+        if(Number.isInteger(extra.priceEvidence)){
+          extra.priceEvidence=part.urls[extra.priceEvidence];
+          requireValue(httpsUrl(extra.priceEvidence),'가격 확인 링크 오류');
+        }
+        if(extra.shippingPolicy?.evidenceUrl===1)extra.shippingPolicy={...extra.shippingPolicy,evidenceUrl:row[2]};
+        if(extra.reviewEvidence?.url===1)extra.reviewEvidence={...extra.reviewEvidence,url:row[2]+'#prdReview'};
+        if(extra.observedCategoryLabels)extra.observedCategoryLabels=extra.observedCategoryLabels.map(index=>part.labels[index]);
+        rows.push([...row.slice(0,10),extra]);
+      }
+    }
+    requireValue(rows.length===parts[0].count,'검색 목록 누락');
+    return {...parts[0].base,rows};
   }
   async function prepareMarket(payload,pause){
     // Yield between validated batches so typing and the first screen stay responsive.
@@ -676,5 +770,5 @@
     for(const [key,value]of Object.entries(filters))if(Object.hasOwn(defaultFilters,key)&&value!==undefined&&value!==null&&value!==defaultFilters[key])params.set(key,String(value));
     const text=params.toString();return text?'?'+text:'';
   }
-  return { prepareMarket,unpackMarket,priceWithShipping,comparableTitle,offerSpec,guidanceContext,guidanceFields,normalizeContextFilters,watchObservation,advanceWatch,createWatchStore,guidance,careProfile,equipmentFacts,specialDefaults,specialEnums,matchesGuidance,knownShipping,sellerQuality,formatQuantity,roleLabels,productRole,relevance,resolveUnitScope,aliases, canonical, queryTokens, purchaseFacts, comparisonUnit, exactIdentity, compareSellers, estimatePurchase, relativeObservation, sellerDisplay, createSuggestionIndex, createLocalLibrary, comparisonStatus, unitPrice, observationAge, groupOffers, validateCatalog, createCatalogQuery, selectProducts, usablePhoto, httpsUrl, sourceUrl, fishGroup, fishGroups, livestockGroup, livestockClassification, livestockGroups, livestockNavigation, navigationParent, gearNavigation, gearCategories, gearGroups, gearClassification, gearParent, gearGroup, defaultFilters, filtersFromSearch, filtersToSearch, sortAvailability };
+  return { readSignal,joinSearchParts,orderQuote,prepareMarket,unpackMarket,priceWithShipping,comparableTitle,offerSpec,guidanceContext,guidanceFields,normalizeContextFilters,watchObservation,advanceWatch,createWatchStore,guidance,careProfile,equipmentFacts,specialDefaults,specialEnums,matchesGuidance,knownShipping,sellerQuality,formatQuantity,roleLabels,productRole,relevance,resolveUnitScope,aliases, canonical, queryTokens, purchaseFacts, comparisonUnit, exactIdentity, compareSellers, estimatePurchase, relativeObservation, sellerDisplay, createSuggestionIndex, createLocalLibrary, comparisonStatus, unitPrice, observationAge, groupOffers, validateCatalog, createCatalogQuery, selectProducts, usablePhoto, httpsUrl, sourceUrl, fishGroup, fishGroups, livestockGroup, livestockClassification, livestockGroups, livestockNavigation, navigationParent, gearNavigation, gearCategories, gearGroups, gearClassification, gearParent, gearGroup, defaultFilters, filtersFromSearch, filtersToSearch, sortAvailability };
 });

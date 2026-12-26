@@ -38,13 +38,17 @@ function updateObservations(target,before,after){
   // Only carry points across verified observations of the same seller option.
   const file=path.join(target,'sources/price-observations.json');
   const prior=JSON.parse(fs.readFileSync(file,'utf8')), history={};
+  const listingFile=path.join(target,'sources/listing-prices.json');
+  const priorListings=fs.existsSync(listingFile)?JSON.parse(fs.readFileSync(listingFile,'utf8')).records:{};
   const previous=new Map(before.products.map(p=>[p.id,p]));
   for(const p of after.products){
     const old=previous.get(p.id);
     if(!old||old.sourceUrl!==p.sourceUrl||old.spec!==p.spec||old.name!==p.name||old.sellerId!==p.sellerId)continue;
     const points=new Map(prior[p.id]||[]);
     if(old.price?.amount>0&&Date.parse(old.observedAt)<Date.parse(p.observedAt))points.set(old.observedAt,old.price.amount);
-    if(points.size)history[p.id]=Array.from(points).slice(-59);
+    const proof=priorListings[p.id];
+    if(proof&&!proof.conflict&&require('./collector/listing-prices.cjs').currentCheck(old,proof))points.set(proof.at,proof.amount);
+    if(points.size)history[p.id]=Array.from(points).sort((a,b)=>Date.parse(a[0])-Date.parse(b[0])).slice(-59);
   }
   fs.writeFileSync(file,JSON.stringify(history));
 }
@@ -70,6 +74,11 @@ function publish({ cwd = process.cwd(), mainBase, previewBase, runId, validate =
         if(branch==='main'&&fs.existsSync(path.join(target,'sources/price-observations.json'))){
           updateObservations(target,read(target,DATA_PATHS[0]),read(cwd,DATA_PATHS[0]));
           publishedPaths.push('sources/price-observations.json');
+          const receipts='sources/listing-prices.json';
+          if(fs.existsSync(path.join(target,receipts))&&fs.existsSync(path.join(cwd,receipts))){
+            fs.copyFileSync(path.join(cwd,receipts),path.join(target,receipts));
+            publishedPaths.push(receipts);
+          }
         }
         for (const file of DATA_PATHS) fs.copyFileSync(path.join(cwd, file), path.join(target, file));
         // Main has already passed npm test in the workflow. Validate preview's

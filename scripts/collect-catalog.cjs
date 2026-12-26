@@ -147,6 +147,10 @@ async function main(args = process.argv.slice(2)) {
   if (requestedCategory && !selected) throw Error('--discovery-category requires --source');
   if (selected && !registry.sources.some(s => s.id === get('--source'))) throw Error('Unknown selected source');
   const snapshot = read('dist/source-snapshot.json');
+  const listingFile='sources/listing-prices.json';
+  const listingData=mode==='all'&&args.includes('--publish')&&registryPath==='sources/registry.json'&&fs.existsSync(listingFile)?read(listingFile):null;
+  const listingProducts=listingData?read('dist/catalog.json').products:[];
+  const {planListings,mergePages}=require('./collector/listing-prices.cjs');
   const publicRows = new Map((publicPrior.sources || []).map(row => [row.id, row]));
   for (const source of registry.sources) prior.sources[source.id] = restoreCheckpoint(prior.sources[source.id] || {}, snapshot, source, publicRows.get(source.id) || {});
   const initialStates = structuredClone(prior.sources);
@@ -216,7 +220,10 @@ async function main(args = process.argv.slice(2)) {
       report.sourceDecisions[source.id] = sourceControl;
       visited.add(source.id);
       if (!sourceControl.effectiveEnabled) continue;
-      const allocation = requestAllocation(source, discoveryMode, previous), scope = refreshScope(source, previous, mode, discoveryMode, { limit: allocation.knownProductLimit, prioritizeOldest: true });
+      const allocation = requestAllocation(source, discoveryMode, previous);
+      const pages={};
+      const listingPages=listingData&&discoveryMode&&!requestedCategory?planListings(listingProducts,source,listingData.records,listingData.pages,allocation.knownProductLimit):[];
+      const scope = refreshScope(source, previous, mode, discoveryMode, { limit: allocation.knownProductLimit-listingPages.length, prioritizeOldest: true });
       const scoped = { ...source, maxRequests: allocation.knownRequestLimit, products: scope.products };
       evaluations.set(source.id, { priceModes: scope.products.length ? [mode] : [], discoveryLanes: [], fetchedPages: [], generatedRevalidationIds: [] });
       if (['live', 'gear'].includes(mode) && scoped.products.length === 0 && (!discoveryMode || source.adapter === 'cafe24_single_offer')) continue;
@@ -240,7 +247,11 @@ async function main(args = process.argv.slice(2)) {
         return response;
       };
       console.error('Collect ' + source.id + ' (' + source.sourceDomain + ')');
-      let next = await collectSource(scoped, previous, { deadline, fetch: fetchObserved });
+      let next = await collectSource(scoped, previous, { deadline, fetch: fetchObserved,listingPages,onListing:(url,page)=>{pages[url]=page;} });
+      if(listingData&&Object.keys(pages).length&&['success','partial_failure','budget_limited','no_confirmed_products'].includes(next.status)){
+        mergePages(listingProducts,source,pages,listingData.records);
+        for(const [url,page] of Object.entries(pages))listingData.pages[url]=page.fetchedAt;
+      }
       next.priceRefreshCursor = next.status === 'budget_limited' ? refreshCursorAfter(scope, mode, next.priceRefreshCompletedCount) : scope.cursor;
       next.refreshScope = { ...scope.summary, requestAllocation: allocation };
       if (discoveryMode && seed && ['success', 'partial_failure', 'no_confirmed_products', 'budget_limited'].includes(next.status) && !(next.errors || []).includes('execution_deadline')) {
@@ -277,6 +288,7 @@ async function main(args = process.argv.slice(2)) {
     if (actualAttempts.size) markOutcome(report.schedule, mode, outcomeFor(report.sources.filter(s => actualAttempts.has(s.id))), report.finishedAt);
     else { report.executionSkippedReason = 'no_actual_requests'; report.schedule.modes[mode].lastDecision = 'no_actual_requests'; }
     publishProducts();
+    if(listingData&&actualAttempts.size)atomicJson(listingFile,listingData);
     const result = save();
     console.log(JSON.stringify(args.includes('--quiet') ? { startedAt: result.startedAt, finishedAt: result.finishedAt, productChanges: result.productChanges || 0, executionSkippedReason: result.executionSkippedReason || null, scheduleDecision: decision, sources: result.sources.map(s => ({ id: s.id, status: s.status, count: s.count, requests: s.requests, controlDecision: s.controlDecision, errors: s.errors })) } : result, null, 2));
     const attemptedRows = report.sources.filter(source => actualAttempts.has(source.id));

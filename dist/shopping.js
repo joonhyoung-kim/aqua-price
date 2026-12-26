@@ -42,8 +42,42 @@
    if(!AquaCatalog.comparisonStatus(p).comparable)return AquaCatalog.comparisonStatus(p).label;
    return (p.priceCondition?p.priceCondition+' ':'')+fmt(p.price.amount);
  }
- function compare(){
-   const rows=[...ids].map(id=>products.get(id)).filter(Boolean);
+ const quotes=new Map();
+ function quoteForm(p){
+   if(!AquaCatalog.comparisonStatus(p).comparable)return '판매가 확인 필요';
+   const field=(key,label,placeholder,val='',min=0)=>'<label>'+label+'<input class="cost-input" type="number" data-fee="'+key+'" aria-label="'+text(seller(p)+' '+p.name+' '+label)+'" min="'+min+'" step="1" max="'+(key==='packs'?100000:999999999)+'" inputmode="numeric" placeholder="'+placeholder+'" value="'+val+'"></label>';
+   const q=quotes.get(p.id)||{};
+   return '<div class="quote">'+field('combined','전체 부대비용','합계 직접 입력',q.combined)+
+    '<details'+(q.expanded?' open':'')+'><summary>항목별 계산</summary>'+field('shipping','배송비','직접 입력',q.shipping)+field('packaging','포장비','미확인',q.packaging)+field('regional','지역 추가금','미확인',q.regional)+
+    '<button type="button" class="no-extra">포장·지역비 없음</button></details>'+field('packs','구매 묶음 수','수량',q.packs??p.minimumOrderPacks??1,1)+'<span class="quote-policy"></span><span class="quote-base"></span><b class="quote-result" aria-live="polite"></b></div>';
+ }
+ function bindQuote(el,p,target){
+   const fields=Object.fromEntries([...el.querySelectorAll('input')].map(f=>[f.dataset.fee,f]));
+   const read=f=>!f.validity.valid?NaN:f.value===''?undefined:f.valueAsNumber;
+   const update=()=>{
+     const values=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,read(f)]));
+     quotes.set(p.id,{...Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value])),expanded:el.querySelector('details').open});
+     const q=AquaCatalog.orderQuote(p,values.packs,values);
+     const auto=AquaCatalog.orderQuote(p,values.packs,{});
+     fields.shipping.placeholder=auto?.shipping!=null?'자동 '+fmt(auto.shipping):'직접 입력';
+     el.querySelector('.quote-base').textContent=q?'상품 '+fmt(q.subtotal)+(values.combined!==undefined?' · 합계 직접 입력':q.shipping!==null?' · 배송 '+fmt(q.shipping):' · 배송 미확인'):'수량 확인 필요';
+     target.textContent=!q?'수량 확인':Object.values(values).some(Number.isNaN)?'정수로 입력':q.total==null?'비용 확인 필요':fmt(q.total);
+     target.classList.toggle('priced',q?.total!=null);
+     const status=el.querySelector('.quote-result');
+     status.textContent=q?.total!=null?'예상 '+fmt(q.total):'';
+     const policy=p.shippingPolicy;
+     el.querySelector('.quote-policy').textContent=auto?.shipping!=null&&policy?.freeThreshold!=null?fmt(policy.freeThreshold)+' 이상 기본배송 무료':'';
+   };
+   el.addEventListener('input',e=>{
+     if(e.target===fields.combined&&fields.combined.value!=='')for(const k of ['shipping','packaging','regional'])fields[k].value='';
+     else if(e.target!==fields.packs&&e.target!==fields.combined)fields.combined.value='';
+     update();
+   });
+   el.querySelector('.no-extra').onclick=()=>{fields.combined.value='';fields.packaging.value=fields.regional.value='0';update();};
+   update();
+ }
+ function compare(group=null){
+   const rows=group?group.offers:[...ids].map(id=>products.get(id)).filter(Boolean);
    if(!rows.length){if(dialog.open)dialog.close();return;}
    const quantities=rows.map(p=>AquaCatalog.purchaseFacts(p));
    const same=rows.every(p=>AquaCatalog.exactIdentity(p)?.key&&AquaCatalog.exactIdentity(p).key===AquaCatalog.exactIdentity(rows[0])?.key);
@@ -52,20 +86,17 @@
      ['판매가',p=>'<strong>'+text(costLabel(p))+'</strong>'],
      ['규격', (p,i)=>text(AquaCatalog.offerSpec(p))+(quantities[i].count&&!AquaCatalog.offerSpec(p).includes(quantities[i].count+quantities[i].unit)?' · '+quantities[i].count+text(quantities[i].unit):'')],
      ['단가',p=>text(value(p))],
-     ['배송',p=>text(checkout(p))],
-     ['부대비용',p=>AquaCatalog.comparisonStatus(p).comparable?'<input type="number" step="1" inputmode="numeric" min="0" max="999999999" class="cost-input" placeholder="직접 입력" aria-label="'+text(seller(p)+' '+p.name)+' 배송·포장비 합계 원">':'—'],
+     ['기본 조건',p=>text(checkout(p))],
+     ['비용 (원)',quoteForm],
      ['내 합계',p=>'<output class="my-total">입력 전</output>'],
      ['확인',p=>text(AquaCatalog.relativeObservation(p))],
-     ['이동',p=>buyLink(p)+button('drop','제외',p.id)]
+     ['이동',p=>buyLink(p)+(group?'':button('drop','제외',p.id))]
    ];
-   show('선택한 상품 '+rows.length+'개', '<p>'+(same?'같은 규격으로 확인한 상품입니다. 가격 조건과 배송비는 판매처별로 다릅니다.':'품종·크기·등급·구성이 다를 수 있어요. 같은 단위인지 먼저 확인하세요.')+'</p>'+
-    '<div class="side-scroll" tabindex="0" aria-label="선택 상품 비교"><table>'+fields.map(([name,cell])=>'<tr><th scope="row">'+name+'</th>'+rows.map((p,i)=>'<td>'+cell(p,i)+'</td>').join('')+'</tr>').join('')+'</table></div><p>내 합계는 표시 가격 한 묶음에 직접 입력한 전체 배송·포장비를 더합니다. 무료로 확인한 경우에만 0원을 입력하세요. 입력값은 저장하지 않습니다.</p>');
-   content.querySelectorAll('.cost-input').forEach(input=>{
-     const col=input.closest('td').cellIndex;
-     const target=content.querySelectorAll('.my-total')[col-1];
-     input.addEventListener('input',()=>{
-       target.textContent=!input.validity.valid?'정수로 입력':input.value===''?'입력 전':fmt(rows[col-1].price.amount+Number(input.value));
-     });
+   show(group?'판매처별 비교 · '+group.label:'선택한 상품 '+rows.length+'개', '<p>'+(same?text(AquaCatalog.exactIdentity(rows[0]).basis)+' · 가격 조건과 배송비는 판매처별로 다릅니다.':'품종·크기·등급·구성이 다를 수 있어요. 같은 단위인지 먼저 확인하세요.')+'</p>'+
+    '<div class="side-scroll" tabindex="0" aria-label="선택 상품 비교"><table>'+fields.map(([name,cell])=>'<tr><th scope="row">'+name+'</th>'+rows.map((p,i)=>'<td>'+cell(p,i)+'</td>').join('')+'</tr>').join('')+'</table></div><p>각 상품을 따로 주문할 때의 예상 금액입니다. 전체 부대비용을 입력하거나 항목별로 계산하세요. 항목별 배송비를 비워 두면 확인된 기본 요금과 무료배송 기준을 적용합니다. 추가 비용이 없을 때만 0원을 선택하세요. 합배송·쿠폰은 반영하지 않습니다.</p>');
+   content.querySelectorAll('.quote').forEach(el=>{
+     const i=el.closest('td').cellIndex-1;
+     bindQuote(el,rows[i],content.querySelectorAll('.my-total')[i]);
    });
  }
  function chart(points){
@@ -84,15 +115,18 @@
    const watch=window.aquaWatch.read().watches.find(w=>w.id===p.id);
    show('가격 추이와 알림','<h3>'+text(p.name)+'</h3><p>'+text(seller(p))+' · '+text(AquaCatalog.relativeObservation(p))+'</p>'+
     '<strong class="big-price">'+text(costLabel(p))+'</strong> <span>'+text(value(p))+'</span><p>'+text(checkout(p))+'</p>'+
+    (p.priceEvidence&&AquaCatalog.httpsUrl(p.priceEvidence)?'<p><a href="'+text(p.priceEvidence)+'" target="_blank" rel="noopener noreferrer">판매처 가격 확인 근거 ↗</a> · 재고는 별도 확인</p>':'')+
     '<div id="trendPlot">가격 기록을 읽는 중…</div><form id="priceAlert"><label for="alertPrice">목표 상품 가격 (원 이하)</label>'+
     '<div><input id="alertPrice" type="number" required min="1" max="999999999" step="1" inputmode="numeric" value="'+(Number.isSafeInteger(watch?.targetPrice)?watch.targetPrice:'')+'" placeholder="예: 5000"><button type="submit">알림 저장</button></div>'+
-    '<p>이 브라우저에서 다시 방문할 때 최근 확인된 가격을 검사합니다. 사이트를 닫은 동안에는 알림을 보내지 않습니다.</p><output id="alertResult" aria-live="polite"></output></form>'+buyLink(p));
+    '<p>최근 7일 안에 새로 확인한 상품 가격이 목표가 이하로 내려가면 알려 드려요. 배송비와 회원가는 제외합니다.</p><output id="alertResult" aria-live="polite"></output></form><div class="alert-tools"><button type="button" data-alert-toggle>기기 알림 켜기</button><p data-alert-mode></p></div>'+buyLink(p));
+   window.aquaAlerts?.refresh();
    $('#priceAlert').onsubmit=e=>{
      e.preventDefault();
      const targetPrice=Number($('#alertPrice').value);
      if(!Number.isSafeInteger(targetPrice)||targetPrice<=0)return;
      const last=AquaCatalog.watchObservation(catalog,p.id);
      window.aquaWatch.set({id:p.id,name:p.name,targetPrice,restock:!!watch?.restock,enabled:true,last});
+     window.aquaAlerts?.sync();
      if(!library.read().favorites.some(x=>x.id===p.id))library.favorite(p);
      render(false);
      $('#alertResult').textContent=(window.aquaWatch.persistent()?'관심상품에 목표가를 저장했습니다.':'저장 공간이 없어 이번 화면에서만 유지됩니다.')+(last.price!==null&&last.price<=targetPrice?' 현재 목표가 이하입니다.':'');
@@ -104,20 +138,21 @@
      $('#trendPlot').innerHTML=chart(points);
    }).catch(()=>{series=null;if(openId===p.id&&$('#trendPlot'))$('#trendPlot').textContent='가격 기록을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.';});
  }
- $('#reviewSelection').onclick=compare;
- $('#clearSelection').onclick=()=>{ids.clear();syncSelections();};
+ $('#reviewSelection').onclick=()=>compare();
+ $('#clearSelection').onclick=()=>{quotes.clear();ids.clear();syncSelections();};
  document.addEventListener('click',e=>{
    const b=e.target.closest('[data-shop]');
    if(!b)return;
    const id=b.dataset.id,p=products.get(id);
    switch(b.dataset.shop){
      case 'pick':
-       if(ids.has(id))ids.delete(id);
+       if(ids.has(id)){quotes.delete(id);ids.delete(id);}
        else if(ids.size===4){show('상품은 4개까지 선택할 수 있어요','<p>선택 비교에서 다른 상품을 제외하고 다시 추가해 주세요.</p>'+button('review','선택 목록 보기'));return;}
        else if(p)ids.add(id);
        syncSelections();break;
-     case 'drop':ids.delete(id);syncSelections();compare();break;
+     case 'drop':quotes.delete(id);ids.delete(id);syncSelections();compare();break;
      case 'review':compare();break;
+     case 'model':if(models.has(id))compare(models.get(id));break;
      case 'trend':if(p)trend(p);break;
      case 'recover':filters.sort='low';searchSortChosen=true;render();break;
      case 'retry':b.disabled=true;b.textContent='불러오는 중…';loadStore();break;
@@ -126,11 +161,20 @@
    }
  });
 
+ const models=new Map();
+ let modelCatalog=null;
  const previous=renderWorkspaceUI;
  renderWorkspaceUI=function(){
    previous();
    if(current!==catalog){current=catalog;products=new Map(catalog.products.map(p=>[p.id,p]));}
    const ready=catalog.status==='ready';
+   if(ready&&!catalog.partial&&modelCatalog!==catalog&&filters.type!=='live'){
+     models.clear();
+     for(const g of AquaCatalog.compareSellers(catalog.products.filter(p=>p.type==='gear'))){
+       if(!g.candidate)for(const p of g.offers)models.set(p.id,g);
+     }
+     modelCatalog=catalog;
+   }
    const box=$('#grid .empty');
    note.hidden=!ready;
    if(!ready){
@@ -175,10 +219,11 @@
    }
    const count=window.aquaWatch.read().events.length;
    const recent=filters.observedDays==='7';
+   const freshCount=rows.filter(p=>Date.now()-Date.parse(p.observedAt)<=7*86400000).length;
    note.innerHTML='<span>'+(catalog.partial?'전체 목록 준비 중':filters.sort==='best'?'최근 확인 · 사진과 수량 우선':'판매처별 상품 가격 기준')+'</span>'+
-    (catalog.partial?'':button('recent',recent?'✓ 최근 7일 해제':'최근 7일')+(count?button('events','가격·재입고 알림 '+count):''));
+    (catalog.partial?'':button('recent',recent?'✓ 최근 7일 해제':'최근 7일 '+freshCount.toLocaleString('ko-KR')+'건')+(count?button('events','가격·재입고 알림 '+count):''));
    note.hidden=!rows.length;
-   if(!catalog.partial)$('#dataStatus').textContent='판매처 '+catalog.sellers.length+'곳 · 공개 옵션 '+catalog.products.length.toLocaleString('ko-KR')+'건 · 확인된 품절 및 사라진 페이지 제외';
+   if(!catalog.partial)$('#dataStatus').textContent='판매처 '+catalog.sellers.length+'곳 · 공개 옵션 '+catalog.products.length.toLocaleString('ko-KR')+'건 · 품절·링크 오류·가격 불일치 확인 건 제외';
    for(const o of document.querySelectorAll('#grid .offer, #sellerComparisons .offer')){
      const p=products.get(o.dataset.offerId);
      if(!p)continue;
@@ -187,6 +232,13 @@
        actions=document.createElement('div');actions.className='shop-actions';
        actions.innerHTML=button('pick','+ 비교',p.id)+button('trend','가격 추이',p.id);
        o.append(actions);
+       const model=models.get(p.id);
+       if(model&&o.closest('#grid')){
+         const link=document.createElement('div');
+         link.className='model-shortcut';
+         link.innerHTML=button('model',(model.modelOnly?'같은 모델 ':'같은 규격 ')+new Set(model.offers.map(q=>q.sellerId)).size+'곳 비교',p.id);
+         o.append(link);
+       }
        if(p.linkWarning){const warn=document.createElement('div');warn.className='link-warning';warn.textContent=p.linkWarning;o.prepend(warn);}
      }
      const ship=o.querySelector('.card-shipping'),cost=p.shippingPolicy&&AquaCatalog.priceWithShipping(p,filters.wantedQty);

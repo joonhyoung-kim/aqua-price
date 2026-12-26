@@ -78,6 +78,17 @@ async function collectSource(source, previous={}, options={}) {
     if(robots.status!==200)return fail('robots_unverified','robots.txt not available; no product request made');
     const crawlDelays=[...robots.text.matchAll(/^\s*Crawl-delay:\s*(\d+(?:\.\d+)?)\s*$/gmi)].map(m=>Number(m[1])*1000);
     if(crawlDelays.length)limits.delayMs=Math.max(limits.delayMs,...crawlDelays);
+    // List requests share robots, spacing, deferral, deadline and total budget with detail requests.
+    for(const url of options.listingPages||[]){
+      if(!robotsAllows(robots.text,url))continue;
+      try{
+        const page=await request(url,limits,run,prior);
+        if(page.status===200&&!page.cacheHit)options.onListing?.(url,page);
+      }catch(error){
+        if(error.status||['request_limit','execution_deadline'].includes(error.message))throw error;
+        state.errors.push('listing_unavailable:'+url);
+      }
+    }
     for(const [productIndex,product] of (limits.products||[]).entries()) {
       if(isDeferred(state,product.url,now())){state.priceRefreshCompletedCount=productIndex+1;continue;}
       if(!robotsAllows(robots.text,product.url)){state.priceRefreshCompletedCount=productIndex+1;state.errors.push('robots_denied:'+product.url);state.coverage.requestFailures++;continue;}

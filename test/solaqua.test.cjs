@@ -21,7 +21,7 @@ test('conflicting or missing stock evidence and unrelated primary headings requi
  for(const html of [page().replace('OutOfStock','InStock'),page().replace('alt="품절"','alt="unverified"'),page().replace('var is_soldout_icon','var unknown'),page().replace('<h2>화이트 판다 코리도라스</h2>','<h2>Other fish</h2><p>화이트 판다 코리도라스</p>')])assert.equal(parseSingleOffer(html,context).items.length,0);
 });
 test('bounded known source reserves no discovery work and keeps the existing next-source cursor',()=>{
- assert.equal(source.maxRequests,4);assert.equal(source.products.length,3);assert.equal(source.discovery.newProductDiscovery,false);assert.equal(source.photosAllowed,false);
+ assert.equal(source.maxRequests,4);assert.equal(source.products.length,27);assert.equal(source.products.filter(p=>p.reviewedOptions).length,1);assert.equal(source.discovery.newProductDiscovery,false);assert.equal(source.photosAllowed,false);
  assert.deepEqual(requestAllocation(source,true),{total:4,knownProductLimit:3,knownRequestLimit:4,discoveryRequestReserve:0});
  const registry=require('../sources/registry.json').sources,prior={runNextSourceIds:{live:'retailer-38'}};
  assert.equal(registry[sourceCursor(registry,prior,'live')].id,'retailer-38');

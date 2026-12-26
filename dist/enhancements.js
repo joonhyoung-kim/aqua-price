@@ -329,7 +329,7 @@ if($('#ux5Dialog')){
    const count=catalogQuery.view(filters).result.rows.length.toLocaleString('ko-KR');
    $('#resultTitle').textContent=(label||subtypeNames[filters.subtype])+' 상품 '+count+'개';
   }
-  $('#query').placeholder=gearDirect?'용품 이름이나 모델명 검색':'생물 이름이나 용품 모델명 검색';
+  $('#query').placeholder=gearDirect?'용품명, 모델명, 판매처 검색':'상품명, 모델명, 판매처 검색';
   $('#livestockFilters').hidden=filters.type!=='live';
   const count=[...$('#activeFilters').querySelectorAll('[data-clear-filter]')].filter(b=>!['query','sort','compareAcross'].includes(b.dataset.clearFilter)).length;
   $('#toggleFilters').textContent='필터'+(count?' '+count:'');$('#toggleFilters').setAttribute('aria-expanded',String(ux5PanelState?.kind==='filters'));

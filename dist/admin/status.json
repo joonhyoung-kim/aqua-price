@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T03:19:01.124Z",
+  "generatedAt": "2026-12-26T14:48:58.681Z",
   "originalSourceCount": 45,
   "additionalSnapshotDomains": [
     "sonstory.co.kr",
@@ -237,10 +237,19 @@
         },
         "retailer-54": {
           "enabled": true
+        },
+        "retailer-55": {
+          "enabled": true
+        },
+        "retailer-56": {
+          "enabled": true
+        },
+        "retailer-57": {
+          "enabled": true
         }
       }
     },
-    "revision": "04ed9990621ca7b9a9960b3b2e314e076c842c60c2a1d3f23fc2af46ad478111",
+    "revision": "efb236503ef132a54d66a51f3d32ae0375bdb2b3ab09f7927b7076ee1cfb2b7e",
     "collectorRevision": "04ed9990621ca7b9a9960b3b2e314e076c842c60c2a1d3f23fc2af46ad478111",
     "schedule": {
       "schemaVersion": 1,
@@ -65503,9 +65512,9 @@
       },
       "refreshDeferrals": {
         "unresolved": 1,
-        "deferred": 1,
-        "due": 0,
-        "nextRetryAt": "2026-12-26T03:20:37.641Z",
+        "deferred": 0,
+        "due": 1,
+        "nextRetryAt": null,
         "lastReason": "detail_parse_failed",
         "lastFailureAt": "2026-12-25T03:20:37.641Z"
       },
@@ -93084,7 +93093,7 @@
       },
       "quality": {
         "staleOver7Days": 280,
-        "staleRatio": 0.8408408408408409,
+        "staleRatio": 0.8,
         "stockTimeUnknown": 154,
         "priceStockMismatchRatio": null,
         "priceStockMismatchBasis": "not_measured",
@@ -93093,8 +93102,8 @@
         "representativePending": 1508,
         "globalPopularityAvailable": false
       },
-      "snapshotProductCount": 433,
-      "publicProductCount": 333,
+      "snapshotProductCount": 450,
+      "publicProductCount": 350,
       "confirmedOutOfStockCount": 100,
       "collectorProductCount": 433,
       "refreshScope": {
@@ -97255,6 +97264,7 @@
             "카디날 테트라 / 1cm전후 / 5마리",
             "초보용 기획수초모음(60센치 수조용)",
             "초보자용 수초세트 (45센치 수조용)",
+            "다터 카라신 / Characidium fasciatum wild",
             "수조에 들판을 만들고싶다면 / 미크란테뭄 / 40촉",
             "수조에 들판을 만들고싶다면 / 미크란테뭄 / 20촉",
             "수조에 들판을 만들고싶다면 / 쿠바펄 / 40촉",
@@ -97689,7 +97699,7 @@
             "45큐브 2자 3자 4자 광폭 어항 받침대 원목 축양장 수납 2단 로우 30X30",
             "칸후 프리미엄사료 골드피쉬푸드 모든 금붕어 난주 오란다 / 250ml(120g)"
           ],
-          "unnamedCount": 1545,
+          "unnamedCount": 1544,
           "candidateCount": 1988
         }
       },
@@ -278811,7 +278821,7 @@
       "name": "솔아쿠아",
       "domain": "solaqua.kr",
       "officialUrl": "https://solaqua.kr/",
-      "technicalReadiness": "known_single_offer_samples_verified",
+      "technicalReadiness": "reviewed_detail_pages",
       "enabled": true,
       "control": {
         "requestedEnabled": true,
@@ -278831,8 +278841,8 @@
         "representativePending": null,
         "globalPopularityAvailable": false
       },
-      "snapshotProductCount": 3,
-      "publicProductCount": 2,
+      "snapshotProductCount": 29,
+      "publicProductCount": 28,
       "confirmedOutOfStockCount": 1,
       "collectorProductCount": 3,
       "refreshScope": {
@@ -278870,8 +278880,8 @@
       "collectorLastSuccess": "2026-12-24T03:27:29.514Z",
       "collectorLastError": null,
       "blockers": [
-        "Only three reviewed known product URLs; no category discovery or full retailer coverage.",
-        "Options, price disagreement or stock disagreement require review and preserve lastgood.",
+        "Reviewed product pages rotated within the original request budget, no category discovery.",
+        "Unreviewed options or any price or stock disagreement require review and preserve lastgood.",
         "Public terms link is under robots-disallowed /member/; terms content was not fetched and permission is not inferred."
       ],
       "discovery": {
@@ -278959,6 +278969,207 @@
         "One reviewed shrimp URL only; no category crawling or full retailer coverage.",
         "Option, price or stock disagreements require review and preserve last valid evidence.",
         "Terms link under robots-disallowed /member/ was not fetched; permission is not inferred."
+      ],
+      "discovery": {
+        "entryPoints": [],
+        "status": "reviewed_known_urls_only",
+        "coverageComplete": false,
+        "newProductDiscovery": false,
+        "knownProductUrlsOnly": true,
+        "deletionEnabled": false,
+        "productNames": {
+          "names": [],
+          "unnamedCount": 0,
+          "candidateCount": 0
+        },
+        "categoryTree": null
+      },
+      "fullCatalogCoverage": false,
+      "autoRefreshVerified": false,
+      "schedule": "생물·용품 매일 08:17 / 20:17 (한국시간 · 시작 예정, 예약 지연 가능 · 공유 18분 예산)"
+    },
+    {
+      "id": "retailer-55",
+      "name": "청담아쿠아",
+      "domain": "damaqua.com",
+      "officialUrl": "https://damaqua.com/",
+      "technicalReadiness": "reviewed_detail_pages",
+      "enabled": true,
+      "control": {
+        "requestedEnabled": true,
+        "registryEligible": true,
+        "effectiveEnabled": true,
+        "reason": "eligible",
+        "blockedUntil": null
+      },
+      "quality": {
+        "staleOver7Days": 0,
+        "staleRatio": 0,
+        "stockTimeUnknown": 0,
+        "priceStockMismatchRatio": null,
+        "priceStockMismatchBasis": "not_measured",
+        "duplicateLinks": 0,
+        "zeroPrice": 0,
+        "representativePending": null,
+        "globalPopularityAvailable": false
+      },
+      "snapshotProductCount": 13,
+      "publicProductCount": 13,
+      "confirmedOutOfStockCount": 0,
+      "collectorProductCount": 0,
+      "refreshScope": null,
+      "refreshDeferrals": {
+        "unresolved": 0,
+        "deferred": 0,
+        "due": 0,
+        "nextRetryAt": null,
+        "lastReason": null,
+        "lastFailureAt": null
+      },
+      "execution": {
+        "automaticAttemptConfirmed": false,
+        "runId": null
+      },
+      "collectorStatus": "not_run",
+      "collectorLastAttempt": null,
+      "collectorLastSuccess": null,
+      "collectorLastError": null,
+      "blockers": [
+        "Reviewed product URLs only. No full-catalog coverage. Price, option and stock disagreement requires review."
+      ],
+      "discovery": {
+        "entryPoints": [],
+        "status": "reviewed_known_urls_only",
+        "coverageComplete": false,
+        "newProductDiscovery": false,
+        "knownProductUrlsOnly": true,
+        "deletionEnabled": false,
+        "productNames": {
+          "names": [],
+          "unnamedCount": 0,
+          "candidateCount": 0
+        },
+        "categoryTree": null
+      },
+      "fullCatalogCoverage": false,
+      "autoRefreshVerified": false,
+      "schedule": "생물·용품 매일 08:17 / 20:17 (한국시간 · 시작 예정, 예약 지연 가능 · 공유 18분 예산)"
+    },
+    {
+      "id": "retailer-56",
+      "name": "케이디스커스",
+      "domain": "kdiscus.com",
+      "officialUrl": "https://www.kdiscus.com/",
+      "technicalReadiness": "reviewed_detail_pages",
+      "enabled": true,
+      "control": {
+        "requestedEnabled": true,
+        "registryEligible": true,
+        "effectiveEnabled": true,
+        "reason": "eligible",
+        "blockedUntil": null
+      },
+      "quality": {
+        "staleOver7Days": 0,
+        "staleRatio": 0,
+        "stockTimeUnknown": 0,
+        "priceStockMismatchRatio": null,
+        "priceStockMismatchBasis": "not_measured",
+        "duplicateLinks": 0,
+        "zeroPrice": 0,
+        "representativePending": null,
+        "globalPopularityAvailable": false
+      },
+      "snapshotProductCount": 21,
+      "publicProductCount": 21,
+      "confirmedOutOfStockCount": 0,
+      "collectorProductCount": 0,
+      "refreshScope": null,
+      "refreshDeferrals": {
+        "unresolved": 0,
+        "deferred": 0,
+        "due": 0,
+        "nextRetryAt": null,
+        "lastReason": null,
+        "lastFailureAt": null
+      },
+      "execution": {
+        "automaticAttemptConfirmed": false,
+        "runId": null
+      },
+      "collectorStatus": "not_run",
+      "collectorLastAttempt": null,
+      "collectorLastSuccess": null,
+      "collectorLastError": null,
+      "blockers": [
+        "Reviewed product URLs only. No full-catalog coverage. Price, option and stock disagreement requires review."
+      ],
+      "discovery": {
+        "entryPoints": [],
+        "status": "reviewed_known_urls_only",
+        "coverageComplete": false,
+        "newProductDiscovery": false,
+        "knownProductUrlsOnly": true,
+        "deletionEnabled": false,
+        "productNames": {
+          "names": [],
+          "unnamedCount": 0,
+          "candidateCount": 0
+        },
+        "categoryTree": null
+      },
+      "fullCatalogCoverage": false,
+      "autoRefreshVerified": false,
+      "schedule": "생물·용품 매일 08:17 / 20:17 (한국시간 · 시작 예정, 예약 지연 가능 · 공유 18분 예산)"
+    },
+    {
+      "id": "retailer-57",
+      "name": "러브아쿠아",
+      "domain": "loveaqua.co.kr",
+      "officialUrl": "https://www.loveaqua.co.kr/",
+      "technicalReadiness": "reviewed_detail_pages",
+      "enabled": true,
+      "control": {
+        "requestedEnabled": true,
+        "registryEligible": true,
+        "effectiveEnabled": true,
+        "reason": "eligible",
+        "blockedUntil": null
+      },
+      "quality": {
+        "staleOver7Days": 0,
+        "staleRatio": 0,
+        "stockTimeUnknown": 0,
+        "priceStockMismatchRatio": null,
+        "priceStockMismatchBasis": "not_measured",
+        "duplicateLinks": 0,
+        "zeroPrice": 0,
+        "representativePending": null,
+        "globalPopularityAvailable": false
+      },
+      "snapshotProductCount": 13,
+      "publicProductCount": 13,
+      "confirmedOutOfStockCount": 0,
+      "collectorProductCount": 0,
+      "refreshScope": null,
+      "refreshDeferrals": {
+        "unresolved": 0,
+        "deferred": 0,
+        "due": 0,
+        "nextRetryAt": null,
+        "lastReason": null,
+        "lastFailureAt": null
+      },
+      "execution": {
+        "automaticAttemptConfirmed": false,
+        "runId": null
+      },
+      "collectorStatus": "not_run",
+      "collectorLastAttempt": null,
+      "collectorLastSuccess": null,
+      "collectorLastError": null,
+      "blockers": [
+        "Reviewed product URLs only. No full-catalog coverage. Price, option and stock disagreement requires review."
       ],
       "discovery": {
         "entryPoints": [],

@@ -344,11 +344,43 @@
   }
   function relativeObservation(p,now=Date.now()){const age=observationAge(p,now);if(age.days===null)return '확인 시각 미확인';const hours=Math.floor((now-Date.parse(p.observedAt))/3600000);return (hours<1?'방금 확인':hours<24?hours+'시간 전 확인':age.days+'일 전 확인')+(age.stale?' · 재확인 필요':'');}
   function sellerDisplay(s){return ({'sonstory.co.kr':'손이야기','sulawesishrimpmart.com':'스테이아쿠아랩 (슬라웨시새우마트)'})[s.id]||s.name;}
-  function createSuggestionIndex(products,normalize=canonical){
+  function sellerTerms(s){
+    const domain=s.id.toLowerCase().replace(/^www\./,'');
+    const alias=domain.split('.')[0];
+    return [...new Set([canonical(sellerDisplay(s)),canonical(s.name),domain,...(alias.length>=4?[alias]:[])])].filter(Boolean);
+  }
+  // Match the whole shop name, with optional spacing, at either end of a search.
+  // Partial input is for suggestions only, so "구피" does not pull in every item from 한국구피.
+  function splitSellerQuery(sellers,input){
+    const words=queryTokens(input);
+    if(!words.length)return {needles:words};
+    const joined=words.join('');
+    let best;
+    for(const seller of sellers)for(const term of sellerTerms(seller)){
+      if(best&&best.term.length>=term.length)continue;
+      if(joined.startsWith(term)||joined.endsWith(term))best={sellerId:seller.id,term};
+    }
+    if(!best)return {needles:words};
+    const reversed=!joined.startsWith(best.term);
+    if(reversed)words.reverse();
+    let remaining=best.term.length;
+    while(remaining>0){
+      const word=words.shift();
+      if(word.length>remaining)words.unshift(reversed?word.slice(0,-remaining):word.slice(remaining));
+      remaining-=word.length;
+    }
+    return {sellerId:best.sellerId,needles:reversed?words.reverse():words};
+  }
+  function createSuggestionIndex(products,normalize=canonical,sellers=[]){
     const rows=[];for(const p of products){const label=p.name;for(const token of [label,...label.split(/\s+/).slice(0,8)]){const key=normalize(token);if(key.length>1)rows.push({key,label,type:p.type});}}
     for(const group of aliases)if(products.some(p=>normalize(p.name).includes(normalize(group[0]))))for(const label of group)rows.push({key:canonical(label),label,type:null});
+    const shops=sellers.map(s=>({label:sellerDisplay(s),keys:sellerTerms(s),types:new Set()}));
+    const byId=new Map(sellers.map((s,i)=>[s.id,shops[i]]));
+    for(const p of products)byId.get(p.sellerId)?.types.add(p.type);
     rows.sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
-    return (input,type)=>{const key=canonical(input);if(key.length<1)return [];let lo=0,hi=rows.length;while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].key<key)lo=mid+1;else hi=mid;}const out=new Set();for(let i=lo;i<rows.length&&rows[i].key.startsWith(key)&&out.size<8;i++)if(type==='all'||!rows[i].type||rows[i].type===type)out.add(rows[i].label);return [...out];};
+    return (input,type)=>{const key=canonical(input);if(key.length<1)return [];let lo=0,hi=rows.length;while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].key<key)lo=mid+1;else hi=mid;}const out=new Set();
+      for(const s of shops)if(out.size<3&&s.types.size&&(type==='all'||s.types.has(type))&&s.keys.some(k=>k.startsWith(key)))out.add(s.label);
+      for(let i=lo;i<rows.length&&rows[i].key.startsWith(key)&&out.size<8;i++)if(type==='all'||!rows[i].type||rows[i].type===type)out.add(rows[i].label);return [...out];};
   }
   function createLocalLibrary(storage){
     let value={recent:[],saved:[]},persistent=!!storage;
@@ -526,9 +558,9 @@
   }
   function selectionCandidates(catalog, filters, index) {
     filters=normalizeContextFilters(filters).filters;
-    const needles = queryTokens(filters.query);
+    const {needles,sellerId}=splitSellerQuery(catalog.sellers,filters.query);
     const effectiveFishGroup=filters.fishGroup&&filters.fishGroup!=='all'?filters.fishGroup:filters.liveGroup||'all';
-    let rows = catalog.products.filter(p => (filters.type==='all'||p.type === filters.type) && (filters.type !== 'live' || filters.subtype === undefined || filters.subtype === 'all' || p.subtype === filters.subtype) && (filters.type !== 'live' || filters.subtype !== 'fish' || effectiveFishGroup === 'all' || (index ? index.get(p).group : fishGroup(p)) === effectiveFishGroup) && (index ? index.get(p).search.some(value => needles.every(needle=>value.includes(needle))) : [p.name, p.originalTitle || '', p.spec].some(value => needles.every(needle=>searchText(value).includes(needle)))));
+    let rows = catalog.products.filter(p => (!sellerId||p.sellerId===sellerId) && (filters.type==='all'||p.type === filters.type) && (filters.type !== 'live' || filters.subtype === undefined || filters.subtype === 'all' || p.subtype === filters.subtype) && (filters.type !== 'live' || filters.subtype !== 'fish' || effectiveFishGroup === 'all' || (index ? index.get(p).group : fishGroup(p)) === effectiveFishGroup) && (index ? index.get(p).search.some(value => needles.every(needle=>value.includes(needle))) : [p.name, p.originalTitle || '', p.spec].some(value => needles.every(needle=>searchText(value).includes(needle)))));
     if(filters.type==='live'&&filters.subtype!=='fish'&&filters.subtype!=='all'&&filters.liveGroup&&filters.liveGroup!=='all')rows=rows.filter(p=>(index ? index.get(p).group : livestockGroup(p))===filters.liveGroup);
     const leaf=filters.subtype==='fish'?effectiveFishGroup:filters.liveGroup||'all';
     if(filters.type==='live'&&leaf==='all'&&filters.browseGroup&&filters.browseGroup!=='all'){
@@ -666,7 +698,7 @@
   }
   function indexedQuery(snapshot,options,{index,normalize},freeze){
     let suggestIndex=null;
-    const suggest=(...args)=>(suggestIndex??=createSuggestionIndex(snapshot.products,normalize))(...args);
+    const suggest=(...args)=>(suggestIndex??=createSuggestionIndex(snapshot.products,normalize,snapshot.sellers))(...args);
     const sellers=new Map(snapshot.sellers.map(s=>[s.id,s]));
     const views=new Map();
 

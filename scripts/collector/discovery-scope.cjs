@@ -6,7 +6,7 @@ function categoryEligible(category,scope){if(category.excluded)return false;if(s
 function candidateEligible(candidate,scope){return scope==='all'||candidate.type===scope||candidate.mixedCategories===true;}
 function laneField(scope){return scope==='gear'?'gearDailyDiscovery':'dailyDiscovery';}
 function requestAllocation(source,discovery=true,previous={}){
- if(source.adapter==='cafe24_single_offer')discovery=false;
+ if(['cafe24_single_offer','cafe24_reviewed_options'].includes(source.adapter))discovery=false;
  const total=Math.max(0,Math.min(20,Number.isSafeInteger(source.maxRequests)?source.maxRequests:20));
  // Reallocate existing slots to old offers without raising request limits.
  const cutoff=Date.now()-30*86400000;

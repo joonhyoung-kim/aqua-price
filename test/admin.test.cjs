@@ -20,7 +20,7 @@ test('automatic request evidence distinguishes a failing source from success and
 test('admin reports actual results and never treats local execution as automated success',()=>{
  const registry=require('../sources/registry.json'),snapshot=require('../dist/source-snapshot.json'),report=require('../dist/collector-status.json');
  const status=adminStatus(registry,report,snapshot,{configured:true,verifiedRun:false});assert.equal(status.sources.length,registry.sources.length);assert.equal(registry.sources.filter(s=>s.original45).length,45);assert.equal(status.sources.filter(s=>s.autoRefreshVerified).length,0);assert.equal(status.sources.filter(s=>s.fullCatalogCoverage).length,0);
- for(const s of status.sources){assert.equal(s.discovery.coverageComplete,false);assert.equal(s.discovery.newProductDiscovery,['cafe24_category_links','makeshop_category_links','godo_category_links','imweb_category_links','wpet_category_links'].includes(s.discovery.adapter));assert.equal(s.snapshotProductCount,snapshot.items.filter(p=>p.seller_domain===s.domain).length);}
+ for(const s of status.sources){assert.equal(s.discovery.coverageComplete,false);assert.equal(s.discovery.newProductDiscovery,['cafe24_category_links','makeshop_category_links','godo_category_links','imweb_category_links','wpet_category_links','sitemap','search','sixshop_sitemap'].includes(s.discovery.adapter));assert.equal(s.snapshotProductCount,snapshot.items.filter(p=>p.seller_domain===s.domain).length);}
 });
 test('admin contains only read-only navigation and escapes retailer text',()=>{
  const js=fs.readFileSync('dist/admin/app.js','utf8'),html=fs.readFileSync('dist/admin/index.html','utf8');assert.match(js,/escapeText/);assert.doesNotMatch(js,/localStorage|method\s*:\s*['"](?:POST|PUT|DELETE)/);assert.match(html,/github\.com\/joonhyoung-kim\/aqua-price\/edit\/preview\/sources\/collector-controls\.json/);
@@ -82,4 +82,14 @@ test('admin safety decision preserves durable holds despite an older checkpoint'
  const {validateControls}=require('../scripts/collector/controls.cjs');const source={id:'a',name:'A',sourceDomain:'example.invalid',enabled:true},registry={sources:[source]},controls=validateControls({schemaVersion:1,intervalsHours:{live:6,gear:12,reconcile:24},sources:{a:{enabled:true}}},registry);
  const manual=adminStatus(registry,{sources:[{id:'a',requiresManualReview:true,discoveryProgress:{requiresManualReview:false}}]},{items:[]},{},controls);assert.equal(manual.sources[0].control.effectiveEnabled,false);assert.equal(manual.sources[0].control.reason,'manual_review');
  const future=new Date(Date.now()+86400000).toISOString();const blocked=adminStatus(registry,{sources:[{id:'a',blockedUntil:future,discoveryProgress:{blockedUntil:null}}]},{items:[]},{},controls);assert.equal(blocked.sources[0].control.effectiveEnabled,false);assert.equal(blocked.sources[0].control.reason,'backoff');
+});
+
+test('combined scheduled collection takes priority over legacy per-mode timestamps',()=>{
+ const {call}=displayContext(),at='2026-12-27T02:35:02.784Z';
+ const text=call('automationSummary',{controls:{schedule:{modes:{
+   live:{lastAutomatedAttemptAt:'2026-10-01T01:00:00Z',lastAutomatedOutcome:'success'},
+   all:{lastAutomatedAttemptAt:at,lastAutomatedOutcome:'partial_failure'}
+ }}},execution:{environment:'local',publicationChanged:true}});
+ assert.match(text,/생물·용품 통합/);assert.match(text,/결과 반영 여부 미확인/);
+ assert.match(text,/한국시간/);assert.doesNotMatch(text,/2026. 10./);
 });

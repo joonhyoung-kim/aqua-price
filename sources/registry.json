@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "registryStatus": "original_45_plus_11_user_approved_partial_collectors",
+  "registryStatus": "original_45_plus_15_with_snapshot_merchants",
   "originalSourceCount": 45,
   "originalSourcesWithSnapshot": 9,
   "collectorVerifiedSources": 0,
@@ -60,10 +60,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://animallo.kr/product/list.html?cate_no=25"
@@ -80,6 +77,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -109,7 +111,6 @@
       "timeoutMs": 15000,
       "maxBytes": 2000000,
       "blockers": [
-        "Scheduled run, data commit and Render deployment not yet verified.",
         "Only reviewed representative categories are connected; full retailer coverage remains unknown."
       ],
       "publicHttpApproved": true,
@@ -123,7 +124,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "makeshop_category_links",
-        "mappedSeedCount": 26,
+        "mappedSeedCount": 77,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -183,6 +184,10 @@
           "contentType": "image/jpeg",
           "sha256": "e7d52dbdb221757fb3110881bf336b94a372af5de1340f40a3c3c5e40431aec6"
         }
+      },
+      "inventory": {
+        "kind": "categories",
+        "details": 5
       }
     },
     {
@@ -257,10 +262,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://raraaqua.com/category/%EA%B5%AC%ED%94%BC/580/",
@@ -271,7 +273,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 14,
+        "mappedSeedCount": 192,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -281,6 +283,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -309,10 +315,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://medakagallery.com/category/%EC%83%9D%EB%AC%BC/24/",
@@ -332,6 +335,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -360,10 +368,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://liviaqua.co.kr/product/list.html?cate_no=24",
@@ -373,7 +378,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 5,
+        "mappedSeedCount": 18,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -383,6 +388,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -411,10 +421,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://aquapro.kr/product/list.html?cate_no=892",
@@ -424,7 +431,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 46,
+        "mappedSeedCount": 54,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -434,6 +441,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -469,10 +481,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://zoonimal.co.kr/category/%EC%97%B4%EB%8C%80%EC%96%B4%EB%AC%BC%EA%B3%A0%EA%B8%B0/322/",
@@ -483,7 +492,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 17,
+        "mappedSeedCount": 23,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -493,6 +502,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -537,10 +551,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://alphafish.co.kr/category/%EC%97%B4%EB%8C%80%EC%96%B4/82/",
@@ -551,7 +562,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 17,
+        "mappedSeedCount": 64,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -561,6 +572,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -589,10 +604,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://rooaqua.com/product/list.html?cate_no=45",
@@ -603,7 +615,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 15,
+        "mappedSeedCount": 27,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -613,6 +625,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -641,10 +657,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://hanaaqua.com/category/%EA%B5%AC%ED%94%BC%EC%96%B4%EC%A2%85/1023/",
@@ -654,7 +667,7 @@
         ],
         "status": "representative_categories_configured",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 4,
+        "mappedSeedCount": 5,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -664,6 +677,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -692,10 +709,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://bizidduk.com/product/list.html?cate_no=27",
@@ -704,7 +718,7 @@
         ],
         "status": "representative_categories_configured",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 3,
+        "mappedSeedCount": 10,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -714,6 +728,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -742,10 +761,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://www.riaqua.com/category/%EC%97%B4%EB%8C%80%EC%96%B4/51/",
@@ -755,7 +771,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 19,
+        "mappedSeedCount": 49,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -765,6 +781,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -793,10 +813,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://xn--2e0bb8861auda.com/product/list.html?cate_no=29",
@@ -806,7 +823,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 8,
+        "mappedSeedCount": 13,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -816,6 +833,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -844,10 +866,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://www.liveaqua.kr/product/list.html?cate_no=24",
@@ -857,7 +876,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 13,
+        "mappedSeedCount": 20,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -867,6 +886,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -895,10 +918,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://www.aquavillage.co.kr/category/%EA%B5%AC%ED%94%BC%EB%AA%B0%EB%A6%AC%ED%94%8C%EB%9E%98%ED%8B%B0%EC%86%8C%EB%93%9C%ED%85%8C%EC%9D%BC/48/",
@@ -932,7 +952,12 @@
           "runId": "37767325227",
           "observedAt": "2026-10-08T11:48:54.467Z"
         }
-      ]
+      ],
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
+      }
     },
     {
       "id": "retailer-17",
@@ -960,10 +985,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://magicaqua.kr/product/list1_1.html?cate_no=276",
@@ -974,7 +996,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 19,
+        "mappedSeedCount": 22,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -984,6 +1006,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -1012,10 +1038,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://oqua.co.kr/product/list.html?cate_no=518",
@@ -1025,7 +1048,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 5,
+        "mappedSeedCount": 8,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -1035,6 +1058,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -1096,10 +1124,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://www.seijin.co.kr/goods/goods_list.php?cateCd=086009",
@@ -1108,18 +1133,23 @@
           "https://www.seijin.co.kr/goods/goods_list.php?cateCd=099",
           "https://www.seijin.co.kr/goods/goods_list.php?cateCd=003"
         ],
-        "status": "representative_categories_configured",
-        "adapter": "not_implemented",
+        "status": "observed_menu_and_inventory",
+        "adapter": "godo_category_links",
         "mappedSeedCount": 5,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
         "cursorResume": true,
         "coverageComplete": false,
-        "newProductDiscovery": false,
-        "knownProductUrlsOnly": true,
+        "newProductDiscovery": true,
+        "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -1190,7 +1220,6 @@
       "timeoutMs": 15000,
       "maxBytes": 2000000,
       "blockers": [
-        "Scheduled run, data commit and Render deployment not yet verified.",
         "Only reviewed representative categories are connected; full retailer coverage remains unknown."
       ],
       "publicHttpApproved": true,
@@ -1204,7 +1233,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "makeshop_category_links",
-        "mappedSeedCount": 16,
+        "mappedSeedCount": 87,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -1264,6 +1293,10 @@
           "contentType": "image/jpeg",
           "sha256": "b10b33d85ea23e45dcb59ffd8644a09713ca7ccfd898408bced27b49c2523433"
         }
+      },
+      "inventory": {
+        "kind": "categories",
+        "details": 5
       }
     },
     {
@@ -1394,10 +1427,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://a2be.net/product/list.html?cate_no=748",
@@ -1408,7 +1438,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 23,
+        "mappedSeedCount": 39,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -1418,6 +1448,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -1446,10 +1481,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://www.myungaqua.com/category/%EA%B5%AC%ED%94%BC/147/",
@@ -1460,7 +1492,7 @@
         ],
         "status": "observed_fish_menu_categories_expanded",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 12,
+        "mappedSeedCount": 74,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -1470,6 +1502,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -1557,7 +1594,7 @@
         ],
         "status": "observed_menu_tree",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 42,
+        "mappedSeedCount": 594,
         "pageBudget": 2,
         "productBudget": 60,
         "maxProductVerifications": 3,
@@ -1608,6 +1645,10 @@
           }
         ],
         "old403Cause": "unknown"
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -1816,7 +1857,6 @@
       "timeoutMs": 15000,
       "maxBytes": 2000000,
       "blockers": [
-        "Scheduled run, data commit and Render deployment not yet verified.",
         "Only reviewed representative categories are connected; full retailer coverage remains unknown."
       ],
       "discovery": {
@@ -1839,6 +1879,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -1867,10 +1911,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://selvas.co.kr/category/Glass-Tank-(%EC%88%98%EC%A1%B0)/4/",
@@ -1890,6 +1931,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -1918,10 +1964,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://bluedragonaqua.com/product/list.html?cate_no=197",
@@ -1941,6 +1984,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -2002,10 +2050,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://www.samaqua.com/category/%EA%B5%AC%ED%94%BC%EB%82%9C%ED%83%9C%EC%83%9D%EA%B3%BC%EC%86%A1%EC%82%AC%EB%A6%AC/470/",
@@ -2026,6 +2071,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -2138,10 +2187,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "pricePolicy": "Keep JSON-LD base price; do not prioritize sale metadata without verified discount conditions.",
       "discovery": {
         "entryPoints": [
@@ -2162,6 +2208,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -2190,10 +2241,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://aquauju.com/product/list.html?cate_no=448",
@@ -2214,6 +2262,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -2249,10 +2301,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://dpaqua.com/product/list.html?cate_no=24",
@@ -2272,6 +2321,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -2300,10 +2354,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 5000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://www.ampet.co.kr/product/list.html?cate_no=45",
@@ -2313,7 +2364,7 @@
         ],
         "status": "representative_categories_configured",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 4,
+        "mappedSeedCount": 38,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -2323,6 +2374,11 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -2383,10 +2439,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "pricePolicy": "Keep JSON-LD base price; do not prioritize sale metadata without verified discount conditions.",
       "discovery": {
         "entryPoints": [
@@ -2398,7 +2451,7 @@
         ],
         "status": "representative_categories_configured",
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 5,
+        "mappedSeedCount": 11,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
@@ -2408,6 +2461,10 @@
         "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -2500,10 +2557,7 @@
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
-      "blockers": [
-        "Known product URLs only; full catalog discovery and pagination are not implemented.",
-        "Scheduled run, data commit and Render deployment not yet verified."
-      ],
+      "blockers": [],
       "discovery": {
         "entryPoints": [
           "https://ssadagun.com/untitled-3",
@@ -2512,22 +2566,27 @@
           "https://ssadagun.com/untitled-9",
           "https://ssadagun.com/untitled-10"
         ],
-        "status": "representative_categories_configured",
-        "adapter": "not_implemented",
+        "status": "inventory_feed",
+        "adapter": "sitemap",
         "mappedSeedCount": 5,
         "pageBudget": 2,
         "productBudget": 30,
         "maxProductVerifications": 3,
         "cursorResume": true,
         "coverageComplete": false,
-        "newProductDiscovery": false,
-        "knownProductUrlsOnly": true,
+        "newProductDiscovery": true,
+        "knownProductUrlsOnly": false,
         "observationsAreRepresentative": true,
         "deletionEnabled": false,
         "blockers": [
           "Public category HTML contains shopProductWrapper skeletons without product hrefs or pagination; isolated editorial links do not establish the list. Client-generated listing remains unsupported; no hidden API or robots-denied route requested.",
           "Reviewed seeds are aquarium supplies; no reviewed live organism category."
         ]
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -2595,14 +2654,19 @@
       ],
       "discovery": {
         "adapter": "wpet_category_links",
-        "mappedSeedCount": 5,
+        "mappedSeedCount": 10,
         "entryPoints": [
           "https://www.wpet.co.kr/?GC=GD00&act=shop.goods_list"
         ],
         "status": "observed_fish_menu_categories_expanded",
         "coverageComplete": false,
         "newProductDiscovery": true,
-        "knownProductUrlsOnly": false
+        "knownProductUrlsOnly": false,
+        "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "categories",
+        "details": 0
       }
     },
     {
@@ -2639,7 +2703,7 @@
       ],
       "discovery": {
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 22,
+        "mappedSeedCount": 31,
         "entryPoints": [
           "https://chunjane.com/category/%EC%97%B4%EB%8C%80%EC%96%B4/432/",
           "https://chunjane.com/category/%EC%BD%94%EB%A6%AC%EB%8F%84%EB%9D%BC%EC%8A%A4/435/"
@@ -2648,7 +2712,12 @@
         "coverageComplete": false,
         "newProductDiscovery": true,
         "knownProductUrlsOnly": false,
-        "cursorResume": true
+        "cursorResume": true,
+        "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -2683,14 +2752,19 @@
       ],
       "discovery": {
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 18,
+        "mappedSeedCount": 21,
         "entryPoints": [
           "https://fishermanbt.com/product/list.html?cate_no=42"
         ],
         "status": "observed_fish_menu_categories_expanded",
         "coverageComplete": false,
         "newProductDiscovery": true,
-        "knownProductUrlsOnly": false
+        "knownProductUrlsOnly": false,
+        "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -2725,14 +2799,20 @@
       ],
       "discovery": {
         "adapter": "cafe24_category_links",
-        "mappedSeedCount": 28,
+        "mappedSeedCount": 29,
         "entryPoints": [
           "https://healingaqua.co.kr/product/list.html?cate_no=238"
         ],
         "status": "observed_fish_menu_categories_expanded",
         "coverageComplete": false,
         "newProductDiscovery": true,
-        "knownProductUrlsOnly": false
+        "knownProductUrlsOnly": false,
+        "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
       }
     },
     {
@@ -2770,7 +2850,7 @@
       ],
       "discovery": {
         "adapter": "imweb_category_links",
-        "mappedSeedCount": 4,
+        "mappedSeedCount": 31,
         "entryPoints": [
           "https://www.jdaqua.co.kr/171",
           "https://www.jdaqua.co.kr/1001468813"
@@ -2778,7 +2858,12 @@
         "status": "observed_fish_menu_categories_expanded",
         "coverageComplete": false,
         "newProductDiscovery": true,
-        "knownProductUrlsOnly": false
+        "knownProductUrlsOnly": false,
+        "deletionEnabled": false
+      },
+      "inventory": {
+        "kind": "home",
+        "details": 5
       }
     },
     {
@@ -2995,25 +3080,35 @@
           "classificationBasis": "Reviewed primary product and category https://solaqua.kr/category/관상어/49/"
         }
       ],
-      "maxRequests": 4,
+      "maxRequests": 20,
       "delayMs": 10000,
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
       "maxBytes": 2000000,
       "blockers": [
-        "Reviewed product pages rotated within the original request budget, no category discovery.",
         "Unreviewed options or any price or stock disagreement require review and preserve lastgood.",
         "Public terms link is under robots-disallowed /member/; terms content was not fetched and permission is not inferred."
       ],
       "discovery": {
-        "entryPoints": [],
-        "status": "reviewed_known_urls_only",
+        "entryPoints": [
+          "https://solaqua.kr/category/%EA%B5%AC%ED%94%BC/63/",
+          "https://solaqua.kr/category/%EC%B9%B4%EB%9D%BC%EC%8B%A0,-%EB%A0%88%EC%9D%B8%EB%B3%B4%EC%9A%B0-%EB%B0%8F-%EB%9D%BC%EC%8A%A4%EB%B3%B4%EB%9D%BC/64/",
+          "https://solaqua.kr/category/%EC%97%AC%EA%B3%BC%EA%B8%B0/45/"
+        ],
+        "status": "observed_menu_and_inventory",
         "coverageComplete": false,
-        "newProductDiscovery": false,
-        "knownProductUrlsOnly": true,
-        "deletionEnabled": false
+        "newProductDiscovery": true,
+        "knownProductUrlsOnly": false,
+        "deletionEnabled": false,
+        "adapter": "cafe24_category_links",
+        "mappedSeedCount": 23
       },
-      "reviewEvidence": "sources/solaqua-review.json"
+      "reviewEvidence": "sources/solaqua-review.json",
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
+      }
     },
     {
       "id": "retailer-54",
@@ -3037,7 +3132,7 @@
           "classificationBasis": "Reviewed primary title and public category: Sulawesi ornamental shrimp; no selectable options. Crab products excluded."
         }
       ],
-      "maxRequests": 2,
+      "maxRequests": 20,
       "delayMs": 10000,
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
@@ -3048,14 +3143,25 @@
         "Terms link under robots-disallowed /member/ was not fetched; permission is not inferred."
       ],
       "discovery": {
-        "entryPoints": [],
-        "status": "reviewed_known_urls_only",
+        "entryPoints": [
+          "https://www.dreamaqua.kr/category/%EC%8A%AC%EB%9D%BC%EC%9B%A8%EC%8B%9C-%EC%83%88%EC%9A%B0/72/",
+          "https://www.dreamaqua.kr/category/%EC%95%A0%EC%99%84%EC%83%88%EC%9A%B0/70/",
+          "https://www.dreamaqua.kr/category/%EC%97%AC%EA%B3%BC%EA%B8%B0%EC%97%AC%EA%B3%BC%EC%9E%AC/43/"
+        ],
+        "status": "observed_menu_and_inventory",
         "coverageComplete": false,
-        "newProductDiscovery": false,
-        "knownProductUrlsOnly": true,
-        "deletionEnabled": false
+        "newProductDiscovery": true,
+        "knownProductUrlsOnly": false,
+        "deletionEnabled": false,
+        "adapter": "cafe24_category_links",
+        "mappedSeedCount": 9
       },
-      "reviewEvidence": "sources/dreamaqua-review.json"
+      "reviewEvidence": "sources/dreamaqua-review.json",
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
+      }
     },
     {
       "id": "retailer-55",
@@ -3151,7 +3257,7 @@
           "classificationBasis": "Reviewed primary product and category https://damaqua.com/category/구피베타소형어/131/"
         }
       ],
-      "maxRequests": 7,
+      "maxRequests": 20,
       "delayMs": 10000,
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
@@ -3160,14 +3266,25 @@
         "Reviewed product URLs only. No full-catalog coverage. Price, option and stock disagreement requires review."
       ],
       "discovery": {
-        "entryPoints": [],
-        "status": "reviewed_known_urls_only",
+        "entryPoints": [
+          "https://damaqua.com/category/%EC%97%B4%EB%8C%80%EC%96%B4/109/",
+          "https://damaqua.com/category/%EA%B5%AC%ED%94%BC%EB%B2%A0%ED%83%80%EC%86%8C%ED%98%95%EC%96%B4/131/",
+          "https://damaqua.com/category/%EA%B5%AC%ED%94%BC%EB%B2%A0%ED%83%80/241/"
+        ],
+        "status": "observed_menu_and_inventory",
         "coverageComplete": false,
-        "newProductDiscovery": false,
-        "knownProductUrlsOnly": true,
-        "deletionEnabled": false
+        "newProductDiscovery": true,
+        "knownProductUrlsOnly": false,
+        "deletionEnabled": false,
+        "adapter": "cafe24_category_links",
+        "mappedSeedCount": 107
       },
-      "reviewEvidence": "sources/retailer-expansion.json"
+      "reviewEvidence": "sources/retailer-expansion.json",
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
+      }
     },
     {
       "id": "retailer-56",
@@ -3227,7 +3344,7 @@
           "classificationBasis": "Reviewed primary product and category https://www.kdiscus.com/category/테트라/140/"
         }
       ],
-      "maxRequests": 7,
+      "maxRequests": 20,
       "delayMs": 10000,
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
@@ -3236,14 +3353,25 @@
         "Reviewed product URLs only. No full-catalog coverage. Price, option and stock disagreement requires review."
       ],
       "discovery": {
-        "entryPoints": [],
-        "status": "reviewed_known_urls_only",
+        "entryPoints": [
+          "https://www.kdiscus.com/category/%EA%B5%AC%ED%94%BC/143/",
+          "https://www.kdiscus.com/category/%ED%85%8C%ED%8A%B8%EB%9D%BC/140/",
+          "https://www.kdiscus.com/category/%EB%8C%80%ED%98%95-%EC%B9%B4%EB%9D%BC%EC%8B%A0/182/"
+        ],
+        "status": "observed_menu_and_inventory",
         "coverageComplete": false,
-        "newProductDiscovery": false,
-        "knownProductUrlsOnly": true,
-        "deletionEnabled": false
+        "newProductDiscovery": true,
+        "knownProductUrlsOnly": false,
+        "deletionEnabled": false,
+        "adapter": "cafe24_category_links",
+        "mappedSeedCount": 88
       },
-      "reviewEvidence": "sources/retailer-expansion.json"
+      "reviewEvidence": "sources/retailer-expansion.json",
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
+      }
     },
     {
       "id": "retailer-57",
@@ -3339,7 +3467,7 @@
           "classificationBasis": "Reviewed primary product and category https://www.loveaqua.co.kr/category/중후경수초/395/"
         }
       ],
-      "maxRequests": 7,
+      "maxRequests": 20,
       "delayMs": 10000,
       "cacheTtlMs": 10800000,
       "timeoutMs": 15000,
@@ -3348,14 +3476,238 @@
         "Reviewed product URLs only. No full-catalog coverage. Price, option and stock disagreement requires review."
       ],
       "discovery": {
-        "entryPoints": [],
-        "status": "reviewed_known_urls_only",
+        "entryPoints": [
+          "https://www.loveaqua.co.kr/category/%EA%B1%B8%EC%9D%B4%EC%8B%9D%EC%97%AC%EA%B3%BC%EA%B8%B0/251/",
+          "https://www.loveaqua.co.kr/category/%EC%B8%A1%EB%A9%B4%EC%97%AC%EA%B3%BC%EA%B8%B0/252/",
+          "https://www.loveaqua.co.kr/category/%EC%8A%A4%ED%8E%80%EC%A7%80%EC%97%AC%EA%B3%BC%EA%B8%B0/253/"
+        ],
+        "status": "observed_menu_and_inventory",
         "coverageComplete": false,
-        "newProductDiscovery": false,
-        "knownProductUrlsOnly": true,
-        "deletionEnabled": false
+        "newProductDiscovery": true,
+        "knownProductUrlsOnly": false,
+        "deletionEnabled": false,
+        "adapter": "cafe24_category_links",
+        "mappedSeedCount": 124
       },
-      "reviewEvidence": "sources/retailer-expansion.json"
+      "reviewEvidence": "sources/retailer-expansion.json",
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
+      }
+    },
+    {
+      "id": "retailer-58",
+      "sourceDomain": "sonstory.co.kr",
+      "name": "손이야기",
+      "officialURL": "https://sonstory.co.kr/",
+      "original45": false,
+      "userApprovedAdditional": true,
+      "approvalBatch": "2026-12-27",
+      "platform": "Cafe24",
+      "adapter": "product_jsonld",
+      "enabled": true,
+      "photosAllowed": false,
+      "technicalReadiness": "reviewed_detail_pages",
+      "currentIntegrationStatus": "aquarium_inventory",
+      "products": [
+        {
+          "url": "https://sonstory.co.kr/product/detail.html?product_no=3529",
+          "existingId": "cafe24_yeoju_1_3529",
+          "type": "gear",
+          "subtype": "ceramic_aquarium_bowl",
+          "classificationBasis": "Existing aquarium item independently checked against the public seller detail"
+        }
+      ],
+      "maxRequests": 20,
+      "delayMs": 10000,
+      "cacheTtlMs": 10800000,
+      "timeoutMs": 15000,
+      "maxBytes": 2000000,
+      "blockers": [],
+      "discovery": {
+        "entryPoints": [
+          "https://sonstory.co.kr/category/%EC%88%98%EB%B0%98/132/"
+        ],
+        "coverageComplete": false,
+        "deletionEnabled": false,
+        "adapter": "cafe24_category_links",
+        "mappedSeedCount": 1,
+        "status": "observed_menu_and_inventory",
+        "knownProductUrlsOnly": false,
+        "newProductDiscovery": true
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "aquariumOnly": true,
+        "path": "/sitemap.xml"
+      }
+    },
+    {
+      "id": "retailer-59",
+      "sourceDomain": "honeystore075.cafe24.com",
+      "name": "하니스토어075",
+      "officialURL": "https://honeystore075.cafe24.com/",
+      "original45": false,
+      "userApprovedAdditional": true,
+      "approvalBatch": "2026-12-27",
+      "platform": "Cafe24",
+      "adapter": "product_jsonld",
+      "enabled": true,
+      "photosAllowed": false,
+      "technicalReadiness": "reviewed_detail_pages",
+      "currentIntegrationStatus": "aquarium_inventory",
+      "products": [
+        {
+          "url": "https://honeystore075.cafe24.com/product/detail.html?product_no=141608",
+          "existingId": "cafe24_honeystore075_1_141608",
+          "type": "gear",
+          "subtype": "ornament_hide",
+          "classificationBasis": "Existing aquarium item independently checked against the public seller detail"
+        },
+        {
+          "url": "https://honeystore075.cafe24.com/product/detail.html?product_no=141627",
+          "existingId": "cafe24_honeystore075_1_141627",
+          "type": "gear",
+          "subtype": "breeding_box",
+          "classificationBasis": "Existing aquarium item independently checked against the public seller detail"
+        }
+      ],
+      "maxRequests": 20,
+      "delayMs": 10000,
+      "cacheTtlMs": 10800000,
+      "timeoutMs": 15000,
+      "maxBytes": 2000000,
+      "blockers": [],
+      "discovery": {
+        "entryPoints": [],
+        "coverageComplete": false,
+        "deletionEnabled": false,
+        "status": "inventory_feed",
+        "adapter": "search",
+        "knownProductUrlsOnly": false,
+        "newProductDiscovery": true
+      },
+      "inventory": {
+        "kind": "search",
+        "details": 5,
+        "aquariumOnly": true,
+        "terms": [
+          "수족관",
+          "어항",
+          "수조",
+          "열대어",
+          "수초"
+        ]
+      }
+    },
+    {
+      "id": "retailer-60",
+      "sourceDomain": "sulawesishrimpmart.com",
+      "name": "스테이아쿠아랩",
+      "officialURL": "https://sulawesishrimpmart.com/",
+      "original45": false,
+      "userApprovedAdditional": true,
+      "approvalBatch": "2026-12-27",
+      "platform": "Cafe24",
+      "adapter": "product_jsonld",
+      "enabled": true,
+      "photosAllowed": false,
+      "technicalReadiness": "reviewed_detail_pages",
+      "currentIntegrationStatus": "aquarium_inventory",
+      "products": [
+        {
+          "url": "https://sulawesishrimpmart.com/product/detail.html?product_no=37",
+          "existingId": "cafe24_sul06_1_37",
+          "type": "gear",
+          "subtype": "lighting",
+          "classificationBasis": "Existing aquarium item independently checked against the public seller detail"
+        },
+        {
+          "url": "https://sulawesishrimpmart.com/product/detail.html?product_no=28",
+          "existingId": "cafe24_sul06_1_28",
+          "type": "gear",
+          "subtype": "lighting",
+          "classificationBasis": "Existing aquarium item independently checked against the public seller detail"
+        },
+        {
+          "url": "https://sulawesishrimpmart.com/product/detail.html?product_no=45",
+          "existingId": "cafe24_sul06_1_45",
+          "type": "gear",
+          "subtype": "lighting",
+          "classificationBasis": "Existing aquarium item independently checked against the public seller detail"
+        }
+      ],
+      "maxRequests": 20,
+      "delayMs": 10000,
+      "cacheTtlMs": 10800000,
+      "timeoutMs": 15000,
+      "maxBytes": 2000000,
+      "blockers": [],
+      "discovery": {
+        "entryPoints": [
+          "https://sulawesishrimpmart.com/product/list.html?cate_no=66",
+          "https://sulawesishrimpmart.com/product/list.html?cate_no=58"
+        ],
+        "coverageComplete": false,
+        "deletionEnabled": false,
+        "adapter": "cafe24_category_links",
+        "mappedSeedCount": 2,
+        "status": "observed_menu_and_inventory",
+        "knownProductUrlsOnly": false,
+        "newProductDiscovery": true
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "path": "/sitemap.xml"
+      }
+    },
+    {
+      "id": "retailer-61",
+      "sourceDomain": "hyunjeen043.cafe24.com",
+      "name": "현진0431",
+      "officialURL": "https://hyunjeen043.cafe24.com/",
+      "original45": false,
+      "userApprovedAdditional": true,
+      "approvalBatch": "2026-12-27",
+      "platform": "Cafe24",
+      "adapter": "product_jsonld",
+      "enabled": true,
+      "photosAllowed": false,
+      "technicalReadiness": "reviewed_detail_pages",
+      "currentIntegrationStatus": "aquarium_inventory",
+      "products": [
+        {
+          "url": "https://hyunjeen043.cafe24.com/product/detail.html?product_no=27244",
+          "existingId": "cafe24_hyunjeen043_1_27244",
+          "type": "gear",
+          "subtype": "aquarium_set",
+          "classificationBasis": "Existing aquarium item independently checked against the public seller detail"
+        }
+      ],
+      "maxRequests": 20,
+      "delayMs": 10000,
+      "cacheTtlMs": 10800000,
+      "timeoutMs": 15000,
+      "maxBytes": 2000000,
+      "blockers": [],
+      "discovery": {
+        "entryPoints": [],
+        "coverageComplete": false,
+        "deletionEnabled": false,
+        "status": "inventory_feed",
+        "adapter": "sitemap",
+        "knownProductUrlsOnly": false,
+        "newProductDiscovery": true
+      },
+      "inventory": {
+        "kind": "sitemap",
+        "details": 5,
+        "aquariumOnly": true,
+        "path": "/sitemap.xml"
+      }
     }
   ],
   "auditSamplePassed": 33,

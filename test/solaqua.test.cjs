@@ -20,15 +20,15 @@ test('new options, mismatched visible price, zero price and hidden price never p
 test('conflicting or missing stock evidence and unrelated primary headings require review',()=>{
  for(const html of [page().replace('OutOfStock','InStock'),page().replace('alt="품절"','alt="unverified"'),page().replace('var is_soldout_icon','var unknown'),page().replace('<h2>화이트 판다 코리도라스</h2>','<h2>Other fish</h2><p>화이트 판다 코리도라스</p>')])assert.equal(parseSingleOffer(html,context).items.length,0);
 });
-test('bounded known source reserves no discovery work and keeps the existing next-source cursor',()=>{
- assert.equal(source.maxRequests,4);assert.equal(source.products.length,27);assert.equal(source.products.filter(p=>p.reviewedOptions).length,1);assert.equal(source.discovery.newProductDiscovery,false);assert.equal(source.photosAllowed,false);
- assert.deepEqual(requestAllocation(source,true),{total:4,knownProductLimit:3,knownRequestLimit:4,discoveryRequestReserve:0});
+test('bounded source reserves inventory and discovery work and keeps the existing next-source cursor',()=>{
+ assert.equal(source.maxRequests,20);assert.equal(source.products.length,27);assert.equal(source.products.filter(p=>p.reviewedOptions).length,1);assert.equal(source.discovery.newProductDiscovery,true);assert.equal(source.photosAllowed,false);
+ assert.deepEqual(requestAllocation(source,true),{total:20,knownProductLimit:6,knownRequestLimit:7,discoveryRequestReserve:13});
  const registry=require('../sources/registry.json').sources,prior={runNextSourceIds:{live:'retailer-38'}};
  assert.equal(registry[sourceCursor(registry,prior,'live')].id,'retailer-38');
  assert.ok(registry.findIndex(s=>s.id===source.id)<registry.findIndex(s=>s.id==='retailer-54'));assert.equal(require('../sources/collector-controls.json').sources[source.id].enabled,true);
 });
 test('strict adapter is used by the collector, respects four requests and preserves lastgood on mismatch',async()=>{
- const fixture={...source,id:'fixture',officialURL:'https://example.invalid/',sourceDomain:'example.invalid',delayMs:0,cacheTtlMs:0,products:[{url,type:'live',subtype:'fish'}]};
+ const fixture={...source,maxRequests:4,id:'fixture',officialURL:'https://example.invalid/',sourceDomain:'example.invalid',delayMs:0,cacheTtlMs:0,products:[{url,type:'live',subtype:'fish'}]};
  const fetchPage=html=>async u=>new Response(u.endsWith('/robots.txt')?'User-agent: *\nAllow: /':html);
  const good=await collectSource(fixture,{}, {fetch:fetchPage(page())});assert.equal(good.status,'success');assert.equal(good.requests,2);assert.equal(good.products.length,1);
  const bad=await collectSource(fixture,good,{fetch:fetchPage(page().replace('OutOfStock','InStock'))});assert.equal(bad.status,'partial_failure');assert.deepEqual(bad.products,good.products);

@@ -17,7 +17,7 @@ test('shops are unique and every reviewed detail can rotate into the existing bu
   assert(source.enabled&&source.products.length>=s.acceptedPages);
   if(source.sourceDomain==='a2be.net')continue;
   const budget=requestAllocation(source,true);
-  assert.equal(budget.discoveryRequestReserve,0);
+  assert.ok(budget.discoveryRequestReserve>0);
   assert.equal(source.photosAllowed,false);
   const state={},visited=new Set();
   for(let i=0;i<source.products.length;i++){

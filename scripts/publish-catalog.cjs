@@ -113,4 +113,4 @@ if (require.main === module) {
   try { publish({ mainBase: process.env.MAIN_BASE, previewBase: process.env.PREVIEW_BASE, runId: process.env.GITHUB_RUN_ID }); }
   catch (error) { console.error(error.message); process.exitCode = 1; }
 }
-module.exports = { DATA_PATHS, validateBundle, publish };
+module.exports = { DATA_PATHS, validateBundle, updateObservations, publish };

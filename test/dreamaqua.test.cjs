@@ -11,9 +11,9 @@ const context={url:fixture.url,domain:source.sourceDomain,sourceId:source.id,nam
 test('reviewed shrimp is exactly 3000 KRW, hidden SOLD OUT is not primary stock, pack quantity unknown',()=>{
  const r=parseSingleOffer(fixture.html,context);assert.deepEqual(r.issues,[]);assert.equal(r.items.length,1);const p=r.items[0];assert.equal(p.price_amount,3000);assert.equal(p.available,true);assert.equal(p.quantity_per_pack,null);assert.equal(p.shipping_amount,null);assert.equal(p.photo,null);assert.equal(p.subtype,'shrimp');
 });
-test('new source adds one known URL, reserves no discovery and preserves source resume identity',()=>{
- assert.equal(source.maxRequests,2);assert.equal(source.delayMs,10000);assert.equal(source.products.length,1);assert.equal(source.products[0].subtype,'shrimp');assert.equal(source.discovery.newProductDiscovery,false);
- assert.deepEqual(requestAllocation(source,true),{total:2,knownProductLimit:1,knownRequestLimit:2,discoveryRequestReserve:0});assert.equal(registry[sourceCursor(registry,{runNextSourceIds:{live:'retailer-38'}},'live')].id,'retailer-38');
+test('new source starts with one known URL, reserves discovery and preserves source resume identity',()=>{
+ assert.equal(source.maxRequests,20);assert.equal(source.delayMs,10000);assert.equal(source.products.length,1);assert.equal(source.products[0].subtype,'shrimp');assert.equal(source.discovery.newProductDiscovery,true);
+ assert.deepEqual(requestAllocation(source,true),{total:20,knownProductLimit:6,knownRequestLimit:7,discoveryRequestReserve:13});assert.equal(registry[sourceCursor(registry,{runNextSourceIds:{live:'retailer-38'}},'live')].id,'retailer-38');
  assert.equal(require('../sources/collector-controls.json').sources[source.id].enabled,true);
 });
 test('bounded collector preserves failed or blocked products; sold-out projection and restock remain reversible',async()=>{

@@ -66,6 +66,11 @@ function restoreMissingPending(state,checkpoint,snapshot,source){
 }
 function restoreCheckpoint(previous,snapshot,source,report={}){
  const state=structuredClone(previous||{}),checkpoint=report.discoveryProgress;delete state.classificationRevalidationUpdates;
+ // A verified local publication can be newer than the last workflow cache.
+ if(source.inventory&&state.products?.length){
+   const ids=new Set(state.products.map(p=>p.id));
+   for(const item of sourceItems(snapshot,source))if(!ids.has(item.id))state.products.push({...structuredClone(item),source_id:source.id});
+ }
  if(!state.products?.length){state.products=sourceItems(snapshot,source).map(p=>({...structuredClone(p),source_id:source.id}));state.updatedKeys=[];state.cacheOnly=true;}
  if(checkpoint&&state.dailyDiscovery)restoreMissingPending(state,checkpoint,snapshot,source);
  if(checkpoint&&!state.dailyDiscovery){state.dailyDiscovery={cursor:structuredClone(checkpoint.cursor),categories:structuredClone(checkpoint.categories||[])};state.discoveryPending=structuredClone(checkpoint.pendingCandidates||[]);state.discoveryReviewQueue=structuredClone(checkpoint.reviewQueue||[]);state.discoveryExcluded=structuredClone(checkpoint.excludedCandidates||[]);state.discoveryLedger=structuredClone(checkpoint.discoveryLedger||null);state.categoryTree=structuredClone(checkpoint.categoryTree||null);state.detailQueueCursor=checkpoint.detailQueueCursor||0;}
@@ -78,6 +83,10 @@ function restoreCheckpoint(previous,snapshot,source,report={}){
  state.blockedUntil=backoffs.sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
  const deferrals=require('./refresh-deferrals.cjs').mergeDeferrals(checkpoint?.productRefreshDeferrals,state.productRefreshDeferrals);
  if(Object.keys(deferrals).length)state.productRefreshDeferrals=deferrals;
+ if(report.inventory&&(!state.inventory||Date.parse(report.inventory.checkedAt)>Date.parse(state.inventory.checkedAt))){
+   state.inventory=structuredClone(report.inventory);
+   delete state.inventoryPages;
+ }
  state.collectorLastAttempt=state.collectorLastAttempt||report.collectorLastAttempt||null;
  state.collectorLastSuccess=state.collectorLastSuccess||report.collectorLastSuccess||null;state.discoverySummary=state.discoverySummary||report.discovery||null;
  return state;

@@ -58,10 +58,30 @@ async function request(url, source, runtime, prior, redirectDepth=0) {
   if(!response.ok)throw Error('http_'+response.status);
   const size=Number(response.headers.get('content-length'));if(Number.isFinite(size)&&size>source.maxBytes)throw Error('response_too_large');
   const reader=response.body?.getReader();let text='';
-  if(reader){const parts=[];let bytes=0;while(true){const next=await reader.read();if(next.done)break;bytes+=next.value.byteLength;if(bytes>source.maxBytes){await reader.cancel();throw Error('response_too_large');}parts.push(next.value);}const buffer=Buffer.concat(parts);const header=response.headers.get('content-type')||'';const charset=header.match(/charset\s*=\s*["']?([\w-]+)/i)?.[1]||buffer.subarray(0,12000).toString('ascii').match(/charset\s*=\s*["']?([\w-]+)/i)?.[1]||'utf-8';text=new TextDecoder(charset).decode(buffer);}
+  if(reader){const parts=[];let bytes=0;while(true){const next=await reader.read();if(next.done)break;bytes+=next.value.byteLength;if(bytes>source.maxBytes){await reader.cancel();throw Error('response_too_large');}parts.push(next.value);}let buffer=Buffer.concat(parts);
+    if(source.sitemapBytes&&buffer[0]===31&&buffer[1]===139){
+      buffer=require('node:zlib').gunzipSync(buffer,{maxOutputLength:source.sitemapBytes});
+    }
+    const header=response.headers.get('content-type')||'';const charset=header.match(/charset\s*=\s*["']?([\w-]+)/i)?.[1]||buffer.subarray(0,12000).toString('ascii').match(/charset\s*=\s*["']?([\w-]+)/i)?.[1]||'utf-8';text=new TextDecoder(charset).decode(buffer);}
   else {text=await response.text();if(Buffer.byteLength(text)>source.maxBytes)throw Error('response_too_large');}
   prior.cache=prior.cache||{};prior.cache[url]={text,fetchedAt:new Date(runtime.now()).toISOString()};
   return {status:response.status,text,cacheHit:false,fetchedAt:prior.cache[url].fetchedAt};
+}
+// Discovery must enforce the same option, price and stock evidence as a refresh.
+function parseDetail(source, html, context) {
+  const adapter=source.adapter;
+  if(adapter==='cafe24_single_offer'||adapter==='cafe24_reviewed_options'){
+    const strict=require('./cafe24-single-offer.cjs');
+    if(adapter==='cafe24_reviewed_options'||context.reviewedOptions===true||
+      (source.sourceDomain==='solaqua.kr'&&source.inventory&&/<select\b[^>]*product_type=["']product_option["']/i.test(html))){
+      const checked=strict.parseReviewedOptions(html,context);
+      if(checked.items.length||!source.inventory||context.reviewedOptions===true)return checked;
+    }
+    return strict.parseSingleOffer(html,context);
+  }
+  if(adapter==='wpet_public_price')return require('./wpet-public.cjs').parseWpetPage(html,context);
+  if(adapter==='godo_public_price'||adapter==='legacy_godo_public_price')return parseGodoPage(html,context,adapter==='legacy_godo_public_price');
+  return parseProductPage(html,context);
 }
 async function collectSource(source, previous={}, options={}) {
   const prior=structuredClone(previous), now=options.now||Date.now;
@@ -78,15 +98,32 @@ async function collectSource(source, previous={}, options={}) {
     if(robots.status!==200)return fail('robots_unverified','robots.txt not available; no product request made');
     const crawlDelays=[...robots.text.matchAll(/^\s*Crawl-delay:\s*(\d+(?:\.\d+)?)\s*$/gmi)].map(m=>Number(m[1])*1000);
     if(crawlDelays.length)limits.delayMs=Math.max(limits.delayMs,...crawlDelays);
+    // List requests share robots, spacing, deferral, deadline and total budget with detail requests.
+    for(const url of options.listingPages||[]){
+      if(!robotsAllows(robots.text,url))continue;
+      try{
+        const page=await request(url,limits,run,prior);
+        if(page.status===200&&!page.cacheHit)options.onListing?.(url,page);
+      }catch(error){
+        if(error.status||['request_limit','execution_deadline'].includes(error.message))throw error;
+        state.errors.push('listing_unavailable:'+url);
+      }
+    }
     for(const [productIndex,product] of (limits.products||[]).entries()) {
       if(isDeferred(state,product.url,now())){state.priceRefreshCompletedCount=productIndex+1;continue;}
       if(!robotsAllows(robots.text,product.url)){state.priceRefreshCompletedCount=productIndex+1;state.errors.push('robots_denied:'+product.url);state.coverage.requestFailures++;continue;}
       let page;
       try { page=await request(product.url,limits,run,prior); }
       catch(error) {
-        // The existing byte ceiling is still enforced by request(). Only an
-        // oversized individual detail is isolated; access/robots/budget errors
-        // and all other request errors retain the existing source stop policy.
+        // A single stale deep link must not disable category discovery on reachable shops.
+        // Never follow an unapproved redirect, or retry an access refusal.
+        if(source.inventory&&!error.status&&['redirect_requires_explicit_review','http_500','http_502','http_503','http_504','fetch failed'].includes(error.message)){
+          state.priceRefreshCompletedCount=productIndex+1;
+          state.coverage.requestFailures++;
+          state.errors.push('detail_request_failed:'+product.url+':'+error.message);
+          if(state.coverage.requestFailures>=2)break;
+          continue;
+        }
         if(error.message!=='response_too_large')throw error;
         state.priceRefreshCompletedCount=productIndex+1;
         state.errors.push('detail_request_failed:'+product.url+':response_too_large');
@@ -99,7 +136,7 @@ async function collectSource(source, previous={}, options={}) {
       state.coverage.visitedPages++;
       const observedAt=page.cacheHit?(page.fetchedAt || prior.cache?.[product.url]?.fetchedAt || state.collectorLastAttempt):new Date(now()).toISOString();
       const context={...product,url:product.url,sourceId:source.id,domain:source.sourceDomain,name:source.name,photosAllowed:source.photosAllowed===true,verifiedPhotoUrls:source.verifiedPhotoUrls,observedAt};
-      const parsed=limits.adapter==='cafe24_reviewed_options'||(limits.adapter==='cafe24_single_offer'&&product.reviewedOptions===true)?require('./cafe24-single-offer.cjs').parseSingleOffer(page.text,context):limits.adapter==='wpet_public_price'?require('./wpet-public.cjs').parseWpetPage(page.text,context):limits.adapter==='godo_public_price'?parseGodoPage(page.text,context):limits.adapter==='legacy_godo_public_price'?parseGodoPage(page.text,context,true):parseProductPage(page.text,context);
+      const parsed=parseDetail(limits,page.text,context);
       const errorsBefore=state.errors.length;
       if(parsed.status!=='success'){
         state.errors.push(...parsed.issues.map(x=>x+':'+product.url));state.coverage.parseFailures++;
@@ -133,4 +170,4 @@ async function collectSource(source, previous={}, options={}) {
     return state;
   }catch(error){if(['execution_deadline','request_limit'].includes(error.message)){state.products=reconcile(state.products,incoming,state.coverage).products;state.updatedKeys=updatedKeys;state.cacheOnly=fresh===0&&updatedKeys.length===0;state.deletionAllowed=false;return fail('budget_limited',error.message);}state.coverage.requestFailures++;if(typeof error.cause?.code==='string'&&/^[A-Z0-9_]{1,80}$/.test(error.cause.code))console.error('[REQUEST_CAUSE]',JSON.stringify({sourceId:source.id,code:error.cause.code}));if([403,429].includes(error.status)){state.blockedUntil=new Date(now()+24*3600000).toISOString();state.httpStatus=error.status;state.requiresManualReview=error.status===403;state.retryAfter=error.retryAfter??null;return fail('access_stopped',String(error.message));}return fail('failed',String(error.message));}
 }
-module.exports={collectSource,reconcile,robotsAllows,request};
+module.exports={collectSource,reconcile,robotsAllows,request,parseDetail};

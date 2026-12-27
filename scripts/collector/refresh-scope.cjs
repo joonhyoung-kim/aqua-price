@@ -12,7 +12,14 @@ function refreshScope(source,previous={},mode='all',daily=false,options={}){
  let scanned=0;while(products.length<rotationCount&&scanned<eligible.length){const p=eligible[(start+scanned)%eligible.length];scanned++;if(isDeferred(previous,p.url,now))continue;products.push(p);rotationOffsets.push(scanned);}
  const selected=new Set(products.map(p=>productKey(p.url)));
  const oldest=p=>{const variants=groups.get(productKey(p.url))||[];const stamps=variants.map(v=>Date.parse(v.observed_at_utc)).filter(Number.isFinite);return stamps.length?Math.min(...stamps):0;};
- for(const p of available.filter(p=>!selected.has(productKey(p.url))).map((p,i)=>({p,i,at:oldest(p)})).sort((a,b)=>a.at-b.at||a.i-b.i).slice(0,reserve))products.push(p.p);
+ const priority=available.filter(p=>!selected.has(productKey(p.url))).map((p,i)=>({p,i,at:oldest(p)})).sort((a,b)=>a.at-b.at||a.i-b.i);
+ // One reserved slot for stale, frequently surfaced product families. All
+ // remaining reserved slots keep oldest-first order, plus the normal rotation.
+ if(reserve>1){
+   const pos=priority.findIndex(({p,at})=>at>0&&at<now-7*86400000&&(groups.get(productKey(p.url))||[]).some(v=>v.available!==false&&/네온\s*테트라|체리\s*새우|외부\s*여과기|섭스프로|섭스트라트|구피/.test(v.title)));
+   if(pos>0)priority.unshift(...priority.splice(pos,1));
+ }
+ for(const entry of priority.slice(0,reserve))products.push(entry.p);
  return {products,start,rotationCount,rotationOffsets,eligibleCount:eligible.length,cursor:{...previous.priceRefreshCursor,[mode]:(start+scanned)%Math.max(eligible.length,1)},summary:{reviewHeldProductCount:held.size,deferredProductCount:eligible.length-available.length,verifiedUrlCount:eligible.length,selectedUrlCount:products.length,productBudget:limit,oldestPriorityCount:reserve,rotationCount,priorityBasis:reserve?'oldest verified observation; remaining budget keeps round-robin fairness':'round_robin',allVerifiedUrlsSelected:eligible.length===products.length,fullRetailerCatalogCoverage:false}};
 }
 function refreshCursorAfter(scope,mode,completedCount){const completed=Math.max(0,Math.min(scope.rotationCount??scope.products.length,Math.trunc(Number(completedCount)||0))),offset=completed?(scope.rotationOffsets?.[completed-1]??completed):0;return {...scope.cursor,[mode]:(scope.start+offset)%Math.max(1,scope.eligibleCount)};}

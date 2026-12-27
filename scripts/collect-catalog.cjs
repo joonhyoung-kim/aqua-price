@@ -13,6 +13,7 @@ function atomicJson(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temp = file + '.tmp';
   const compact = path.resolve(file) === path.resolve('dist/collector-status.json');
+  if(compact&&Array.isArray(value.sources))value=require('./collector/report-storage.cjs').packReport(value);
   fs.writeFileSync(temp, JSON.stringify(value, (key, entry) => key === 'classificationRevalidationUpdates' ? undefined : entry, compact ? 0 : 2) + '\n');
   fs.renameSync(temp, file);
 }
@@ -142,14 +143,21 @@ async function main(args = process.argv.slice(2)) {
   const discoveryMode = !args.includes('--refresh-known') || args.includes('--discover');
   const discoveryScope = get('--discovery-scope', ['live', 'gear'].includes(mode) ? mode : 'all');
   if (!['live', 'gear', 'all'].includes(discoveryScope)) throw Error('Invalid discovery scope');
-  const publicPrior = fs.existsSync('dist/collector-status.json') ? read('dist/collector-status.json') : { sources: [] };
+  const publicPrior = fs.existsSync('dist/collector-status.json') ? require('./collector/report-storage.cjs').readReport() : { sources: [] };
   const requestedCategory = get('--discovery-category', null), selected = args.includes('--source');
   if (requestedCategory && !selected) throw Error('--discovery-category requires --source');
   if (selected && !registry.sources.some(s => s.id === get('--source'))) throw Error('Unknown selected source');
   const snapshot = read('dist/source-snapshot.json');
+  const listingFile='sources/listing-prices.json';
+  const listingData=mode==='all'&&args.includes('--publish')&&registryPath==='sources/registry.json'&&fs.existsSync(listingFile)?read(listingFile):null;
+  const listingProducts=listingData?read('dist/catalog.json').products:[];
+  const {planListings,mergePages}=require('./collector/listing-prices.cjs');
   const publicRows = new Map((publicPrior.sources || []).map(row => [row.id, row]));
   for (const source of registry.sources) prior.sources[source.id] = restoreCheckpoint(prior.sources[source.id] || {}, snapshot, source, publicRows.get(source.id) || {});
-  const initialStates = structuredClone(prior.sources);
+  const parallel=!selected&&mode==='all'&&registryPath==='sources/registry.json'&&registry.sources.some(s=>s.inventory);
+  const width=parallel?12:1;
+  // Per-source collectors clone their inputs and replace the completed state.
+  const initialStates = {...prior.sources};
   prior.runCursors = prior.runCursors || {};
   prior.runNextSourceIds = prior.runNextSourceIds || {};
   if (!prior.runNextSourceIds[mode] && publicPrior.mode === mode && publicPrior.nextSourceId) prior.runNextSourceIds[mode] = publicPrior.nextSourceId;
@@ -158,6 +166,7 @@ async function main(args = process.argv.slice(2)) {
   if (decision.automatic && !args.includes('--publish')) throw Error('Automatic collection requires --publish for durable schedule state');
   const report = { executionBudgetMs, productChanges: 0, executionSkippedReason: null, executionError: null, deferredSourceIds: [], startedAt: new Date().toISOString(), mode, discoveryScope, runTrigger, githubRunId: process.env.GITHUB_ACTIONS === 'true' ? process.env.GITHUB_RUN_ID || null : null, autoRefreshDeployed: false, fullCatalogCoverage: false, executionDeadlineReached: false, executionBudgetLimited: false, checkpointOnly: false, executionEnvironment: process.env.GITHUB_ACTIONS === 'true' ? 'github_actions' : 'local', collectorControls: controlsMetadata(controls, publicPrior.collectorControls), scheduleDecision: decision, schedule: initializeSchedule(publicPrior, controls, mode, decision), sourceDecisions: {}, sources: [] };
   const evaluated = [], actualAttempts = new Map(), evaluations = new Map(), updates = {};
+  if(parallel)report.parallelRetailers=width;
   const rows = () => registry.sources.map(source => {
     const current = prior.sources[source.id] || {}, old = publicRows.get(source.id);
     const attempted = actualAttempts.has(source.id), completed = evaluated.includes(source.id);
@@ -180,6 +189,7 @@ async function main(args = process.argv.slice(2)) {
       attempted, attemptedThisExecution: attempted, evaluatedThisExecution: evaluated.includes(source.id),
       executionRunId: attempted ? report.githubRunId : old?.executionRunId || null,
       automatedExecutionVerified: process.env.GITHUB_ACTIONS === 'true' && runTrigger === 'schedule' && attempted && completed && current.status === 'success' });
+    if(completed&&st.inventory)row.inventory=st.inventory;
     if (attempted) row.collectorLastAttempt = actualAttempts.get(source.id);
     else if (old) { row.collectorLastAttempt = old.collectorLastAttempt || null; row.collectorLastSuccess = old.collectorLastSuccess || null; }
     return preserveHolds(row, current);
@@ -209,17 +219,20 @@ async function main(args = process.argv.slice(2)) {
   const cursor = selected ? 0 : sourceCursor(registry.sources, prior, mode), ordered = [...registry.sources.slice(cursor), ...registry.sources.slice(0, cursor)];
   const visited = new Set();
   try {
-    for (const source of ordered) {
-      if (selected && source.id !== get('--source')) continue;
-      if (Date.now() >= deadline) { report.deferredSourceIds = ordered.filter(s => !visited.has(s.id) && (!selected || s.id === get('--source'))).map(s => s.id); break; }
+    const interrupted=new Set();
+    const chosen=ordered.filter(s=>!selected||s.id===get('--source'));
+    await require('./collector/source-pool.cjs').runPool(chosen,width,async source=>{
       const previous = prior.sources[source.id], sourceControl = sourceDecision(source, previous, controls);
       report.sourceDecisions[source.id] = sourceControl;
       visited.add(source.id);
-      if (!sourceControl.effectiveEnabled) continue;
-      const allocation = requestAllocation(source, discoveryMode), scope = refreshScope(source, previous, mode, discoveryMode, { limit: allocation.knownProductLimit, prioritizeOldest: true });
+      if (!sourceControl.effectiveEnabled) return;
+      const allocation = requestAllocation(source, discoveryMode, previous);
+      const pages={};
+      const listingPages=listingData&&discoveryMode&&!requestedCategory?planListings(listingProducts,source,listingData.records,listingData.pages,allocation.knownProductLimit):[];
+      const scope = refreshScope(source, previous, mode, discoveryMode, { limit: allocation.knownProductLimit-listingPages.length, prioritizeOldest: true });
       const scoped = { ...source, maxRequests: allocation.knownRequestLimit, products: scope.products };
       evaluations.set(source.id, { priceModes: scope.products.length ? [mode] : [], discoveryLanes: [], fetchedPages: [], generatedRevalidationIds: [] });
-      if (['live', 'gear'].includes(mode) && scoped.products.length === 0 && (!discoveryMode || ['cafe24_single_offer','cafe24_reviewed_options'].includes(source.adapter))) continue;
+      if (['live', 'gear'].includes(mode) && scoped.products.length === 0 && (!discoveryMode || (!source.inventory&&['cafe24_single_offer','cafe24_reviewed_options'].includes(source.adapter)))) return;
       const seed = seeds.find(s => s.id === source.id);
       if (requestedCategory && seed && !seed.categories.some(c => c.url === requestedCategory)) throw Error('Discovery category must match observed seed exactly');
       const fetchObserved = async (url, options) => {
@@ -233,17 +246,24 @@ async function main(args = process.argv.slice(2)) {
           // Checkpoint the tracked status file before dispatch. The existing workflow
           // must commit it for durability across checkouts; a runner killed before
           // that commit can still lose its newest local attempt checkpoint.
-          save(true);
+          if(!parallel||first)save(true);
         }
         const requestedAt = new Date().toISOString(), response = await fetch(url, options);
         if (response.ok && response.status === 200) evaluations.get(source.id).fetchedPages.push({ url, requestedAt });
         return response;
       };
       console.error('Collect ' + source.id + ' (' + source.sourceDomain + ')');
-      let next = await collectSource(scoped, previous, { deadline, fetch: fetchObserved });
+      let next = await collectSource(scoped, previous, { deadline, fetch: fetchObserved,listingPages,onListing:(url,page)=>{pages[url]=page;} });
+      if(listingData&&Object.keys(pages).length&&['success','partial_failure','budget_limited','no_confirmed_products'].includes(next.status)){
+        mergePages(listingProducts,source,pages,listingData.records);
+        for(const [url,page] of Object.entries(pages))listingData.pages[url]=page.fetchedAt;
+      }
       next.priceRefreshCursor = next.status === 'budget_limited' ? refreshCursorAfter(scope, mode, next.priceRefreshCompletedCount) : scope.cursor;
       next.refreshScope = { ...scope.summary, requestAllocation: allocation };
-      if (discoveryMode && seed && ['success', 'partial_failure', 'no_confirmed_products', 'budget_limited'].includes(next.status) && !(next.errors || []).includes('execution_deadline')) {
+      if (source.inventory&&discoveryMode&&discoveryScope==='all'&&mode==='all'&&!requestedCategory){
+        next=await require('./collector/inventory.cjs').extendInventory({...source,maxRequests:allocation.total},seed,next,snapshot,{deadline,fetch:fetchObserved});
+      }
+      if (discoveryMode && seed && seed.adapter!=='sixshop_sitemap'&&!next.requiresManualReview&&!(Date.parse(next.blockedUntil)>Date.now())&& ['success', 'partial_failure', 'no_confirmed_products', 'budget_limited'].includes(next.status) && !(next.errors || []).includes('execution_deadline')) {
         const chosenSeed = requestedCategory ? { ...seed, categories: seed.categories.filter(c => c.url === requestedCategory) } : seed;
         const beforeSummary = next.discoverySummary || null, beforeRevalidation = next.classificationRevalidation, discoveryStartedAt = Date.now();
         // The integrator does not use its previous summary for collection. Clearing
@@ -258,18 +278,24 @@ async function main(args = process.argv.slice(2)) {
       // Engine cache evaluation is not a new actual attempt or success observation.
       if (!actualAttempts.has(source.id)) { next.collectorLastAttempt = previous.collectorLastAttempt || null; next.collectorLastSuccess = previous.collectorLastSuccess || null; }
       else next.collectorLastAttempt = actualAttempts.get(source.id);
-      next.cache = pruneCache(next.cache); next.sourceId = source.id;
+      next.cache = pruneCache(next.cache,Date.now(),parallel?2000000:12000000); next.sourceId = source.id;
       prior.sources[source.id] = next; updates[source.id] = next; evaluated.push(source.id);
       report.sources.push({ id: source.id, status: next.status, discovery: next.discoverySummary || null, errors: next.errors || [] });
       if (!selected && registry.sources.length) { prior.runCursors[mode] = (registry.sources.indexOf(source) + 1) % registry.sources.length; prior.runNextSourceIds[mode] = registry.sources[prior.runCursors[mode]].id; }
-      atomicJson(statePath, prior); publishProducts(); save(true);
+      // Large snapshots are committed once after the workers drain. Persist
+      // progress periodically and immediately upon a refusal.
+      if(!parallel||evaluated.length%12===0||next.requiresManualReview||next.httpStatus===429){
+        atomicJson(statePath, prior);if(!parallel)publishProducts();save(true);
+      }
       console.error(source.id + ': ' + next.status + ', verified products ' + next.products.length + ', requests ' + (next.requests || 0));
       if ([...(next.errors || []), ...(next.discoverySummary?.errors || [])].some(e => e.includes('execution_deadline'))) {
-        report.executionDeadlineReached = true; report.deferredSourceIds = ordered.filter(s => !visited.has(s.id) && (!selected || s.id === get('--source'))).map(s => s.id);
-        if (!selected) { prior.runCursors[mode] = registry.sources.indexOf(source); prior.runNextSourceIds[mode] = source.id; }
-        atomicJson(statePath, prior); break;
+        interrupted.add(source.id);
+        report.executionDeadlineReached=true;
       }
-    }
+    },()=>Date.now()>=deadline||report.executionDeadlineReached);
+    report.deferredSourceIds=chosen.filter(s=>!visited.has(s.id)).map(s=>s.id);
+    const resume=chosen.find(s=>interrupted.has(s.id))||chosen.find(s=>!visited.has(s.id));
+    if(!selected&&resume){prior.runCursors[mode]=registry.sources.indexOf(resume);prior.runNextSourceIds[mode]=resume.id;}
     if (!report.deferredSourceIds.length && !report.executionDeadlineReached && !selected && registry.sources.length) { prior.runCursors[mode] = 0; prior.runNextSourceIds[mode] = registry.sources[0].id; }
     atomicJson(statePath, prior);
     report.executionBudgetLimited = report.deferredSourceIds.length > 0 || report.executionDeadlineReached;
@@ -277,6 +303,7 @@ async function main(args = process.argv.slice(2)) {
     if (actualAttempts.size) markOutcome(report.schedule, mode, outcomeFor(report.sources.filter(s => actualAttempts.has(s.id))), report.finishedAt);
     else { report.executionSkippedReason = 'no_actual_requests'; report.schedule.modes[mode].lastDecision = 'no_actual_requests'; }
     publishProducts();
+    if(listingData&&actualAttempts.size)atomicJson(listingFile,listingData);
     const result = save();
     console.log(JSON.stringify(args.includes('--quiet') ? { startedAt: result.startedAt, finishedAt: result.finishedAt, productChanges: result.productChanges || 0, executionSkippedReason: result.executionSkippedReason || null, scheduleDecision: decision, sources: result.sources.map(s => ({ id: s.id, status: s.status, count: s.count, requests: s.requests, controlDecision: s.controlDecision, errors: s.errors })) } : result, null, 2));
     const attemptedRows = report.sources.filter(source => actualAttempts.has(source.id));

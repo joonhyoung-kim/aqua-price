@@ -13,7 +13,7 @@ function parseGodoPage(html,context,legacy=false){
  const name=context.expectedName||visibleText(heading||titles.at(-1)||'');if(!name||!text.includes(name))return {status:'parse_failed',items:[],issues:['godo_identity_not_corroborated']};
  let stock=null,available=null,basis='Availability not verified';const rawStock=field('set_goods_stock');
  if(rawStock&&/^\d+$/.test(rawStock)&&new RegExp('상품재고\\s*'+rawStock+'\\s*개').test(text)){stock=Number(rawStock);available=stock>0;basis='Retailer stock input matched visible product stock units; not animal count or checkout guarantee';}
- const primarySoldOut=legacy&&/품절된 상품입니다/.test(text);if(primarySoldOut){available=false;basis='Primary product purchase row reports sold out; not checkout verification';}
+ const primarySoldOut=legacy&&/품절된 상품입니다/.test(text)||/구매\s*불가\s*상품상세정보\s*배송안내/.test(text);if(primarySoldOut){available=false;basis='Primary product purchase row reports sold out; not checkout verification';}
  if(!['live','gear'].includes(context.type))return {status:'parse_failed',items:[],issues:['verified_category_required']};
  const image=[...html.matchAll(/<meta\b[^>]*>/gi)].map(m=>attrs(m[0])).find(m=>m.property==='og:image')?.content;
  const photoUrl=context.photosAllowed===true&&httpsUrl(image)&&[...html.matchAll(/<img\b[^>]*>/gi)].some(m=>attrs(m[0]).src===image)?image:null;

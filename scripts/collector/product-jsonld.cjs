@@ -232,6 +232,10 @@ function parseProductPage(html, context) {
         photo: photoUrl ? { verified_https_url: photoUrl, permission_basis: 'explicit_user_instruction', source_page_url: context.url, downloaded_or_rehosted: false } : null };
       const primary = primaryProductEvidence(product, offer, item, text, context, html);
       if (primary) item.primary_product_evidence = primary;
+      // A structured offer may actually be the member or coupon amount.
+      const visible=html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>|&nbsp;/g,' ');
+      const conditional=[...visible.matchAll(/(회원가|회원할인가|쿠폰적용가|쿠폰가)\s*[:：]?\s*([\d,]+)\s*원/g)].find(m=>Number(m[2].replaceAll(',',''))===amount);
+      if(conditional)item.storefront_condition=conditional[1];
       items.push(item);
     }
   }
